@@ -122,7 +122,9 @@ Enquanto roda, as opções ficam
 travadas, uma barra de progresso acompanha a saída do yt-dlp (item N de M numa
 playlist) e só o Cancelar funciona. Ele pode adicionar cada arquivo baixado a
 uma playlist conforme ele chega: a visível, outra pelo nome, ou uma nova
-criada pelo primeiro arquivo. As escolhas ficam em `[download]`; o
+criada pelo primeiro arquivo. Uma rodada também aparece como job no
+servidor de jobs do desktop (xispanel, Plasma), se houver um, e o botão de
+cancelar de lá cancela o download. As escolhas ficam em `[download]`; o
 caminho do yt-dlp é o mesmo `[tools] ytdlp`.
 
 **Separar em faixas:** clique direito numa faixa → "Separar em faixas..."

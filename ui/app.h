@@ -368,8 +368,20 @@ void kp_subdl_start(kp_app *app);
 bool kp_subdl_possible(kp_app *app);
 
 /* download.c: File > Download...: links to yt-dlp (set in Preferences > Advanced),
- * with options and a progress bar, in a modal window. */
+ * with options and a progress bar, in a window of its own. */
 void kp_download_dialog(kp_app *app);
+
+/* jobview.c: a running job shown by the desktop's job server
+ * (org.kde.JobViewServerV2), or NULL when there is none. */
+typedef struct kp_jobview kp_jobview;
+typedef void (*kp_jobview_cancel_cb)(void *data);
+kp_jobview *kp_jobview_new(const char *title, kp_jobview_cancel_cb on_cancel, void *data);
+/* percent -1: unknown. Throttled; NULL is fine. */
+void kp_jobview_update(kp_jobview *v, const char *info, int percent);
+/* Ends the job and frees the view. error: 0 done, 1 cancelled by the
+ * user (no notification), 100 the app's own error (KJob's codes). */
+void kp_jobview_finish(kp_jobview *v, unsigned error, const char *message);
+void kp_jobview_free(kp_jobview *v);
 
 /* split.c: "Split into tracks..." on a playlist entry: times typed (or
  * from the file's chapters), a preview that plays each start, the cut by

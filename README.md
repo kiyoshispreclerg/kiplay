@@ -123,7 +123,9 @@ while it is open and while a download runs. While it runs the choices are
 locked, a progress bar follows
 yt-dlp's output (item N of M in a playlist) and only Cancel works. It can
 add each downloaded file to a playlist as it lands: the visible one, another
-by name, or a new one made by the first file. The choices
+by name, or a new one made by the first file. A run also shows as a job in
+the desktop's job server (xispanel, Plasma) when there is one, with its
+cancel button cancelling the download. The choices
 are remembered in `[download]`; the yt-dlp path is the same `[tools] ytdlp`.
 
 **Splitting into tracks:** right click on a track → "Split into tracks..."

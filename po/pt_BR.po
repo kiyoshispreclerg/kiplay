@@ -1061,6 +1061,10 @@ msgstr "Download concluído."
 msgid "Download finished"
 msgstr "Download concluído"
 
+#: ui/download.c
+msgid "Downloading"
+msgstr "Baixando"
+
 #: ui/download.c:319 ui/split.c:725
 msgid "Cancelled."
 msgstr "Cancelado."

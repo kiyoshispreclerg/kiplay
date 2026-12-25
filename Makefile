@@ -53,6 +53,7 @@ APP_SRC = src/main.c \
       ui/tracks.c \
       ui/subdl.c \
       ui/download.c \
+      ui/jobview.c \
       ui/prefsdlg.c \
       ui/desktop.c \
       ui/imgcache.c \

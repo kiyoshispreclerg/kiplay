@@ -12,7 +12,9 @@
  * in a window of its own: the main window stays usable while it is open
  * and while a download runs. What is chosen becomes the yt-dlp command
  * line; while it runs the choices are locked, the output feeds a
- * progress bar and only Cancel works. The choices are remembered in
+ * progress bar and only Cancel works; the run also shows as a job in
+ * the desktop's job server (xispanel, Plasma) when there is one, and
+ * its cancel button cancels here. The choices are remembered in
  * [download] of kiplay.ini.
  *
  * Memory: one window at a time (`current`), freed when it is destroyed; a
@@ -28,6 +30,7 @@ typedef struct {
     int *add_ids;                 /* the combo's playlist ids; -1: a new one */
     int add_target;               /* where this run adds; -2: nowhere, -1: new */
     kp_ytdl *run;
+    kp_jobview *job;  /* the run in the desktop's job server, if any */
     char **queue;     /* the links, one yt-dlp each */
     int link, links;  /* which one is running, of how many */
     GPtrArray *left;  /* the links not done yet (what the input keeps) */
@@ -229,6 +232,7 @@ static void show_progress(dl *d)
                                                   d->prog.detail ? d->prog.detail : "")
                                 : g_strdup("");
     gtk_label_set_text(GTK_LABEL(d->status), status);
+    kp_jobview_update(d->job, *status ? status : bar, (int)(f * 100 + 0.5));
     g_free(bar);
     g_free(status);
 }
@@ -301,6 +305,10 @@ static void queue_free(dl *d)
 static void all_done(dl *d)
 {
     set_running(d, false);
+    /* KJob's codes: 100 is the app's own error, 0 a finished job. */
+    kp_jobview_finish(d->job, d->failed ? 100 : 0,
+                      d->failed ? d->last_error : NULL);
+    d->job = NULL;
     if (d->failed) {
         char *text = g_strdup_printf(ngettext("%d link failed; it stays in the list.",
                                               "%d links failed; they stay in the list.",
@@ -335,6 +343,8 @@ static void on_done(void *ud, bool cancelled, const char *err)
     d->cancelling = false;
     if (cancelled) {
         set_running(d, false);
+        kp_jobview_finish(d->job, 1, NULL); /* cancelled: no notification */
+        d->job = NULL;
         gtk_label_set_text(GTK_LABEL(d->status), _("Cancelled."));
         queue_free(d);
         return;
@@ -387,6 +397,21 @@ static void next_link(dl *d)
     all_done(d);
 }
 
+/* Cancel from the window or from the job server: the same thing. */
+static void cancel_run(dl *d)
+{
+    if (!d->run || d->cancelling)
+        return;
+    d->cancelling = true;
+    gtk_label_set_text(GTK_LABEL(d->status), _("Cancelling..."));
+    kp_ytdl_cancel(d->run);
+}
+
+static void on_job_cancel(void *data)
+{
+    cancel_run(data);
+}
+
 static void start(dl *d)
 {
     char *err = NULL;
@@ -426,6 +451,7 @@ static void start(dl *d)
         g_ptr_array_add(d->left, g_strdup(*u));
     gtk_text_buffer_set_text(gtk_text_view_get_buffer(GTK_TEXT_VIEW(d->log)), "", 0);
     set_running(d, true);
+    d->job = kp_jobview_new(_("Downloading"), on_job_cancel, d);
     next_link(d);
 }
 
@@ -435,6 +461,7 @@ static void on_destroy(GtkWidget *w, gpointer data)
     dl *d = data;
     if (d->run)
         kp_ytdl_abort(d->run);
+    kp_jobview_free(d->job);
     queue_free(d);
     kp_ytdl_progress_clear(&d->prog);
     g_free(d->add_ids);
@@ -449,11 +476,7 @@ static void on_response(GtkDialog *dlg, int response, gpointer data)
     if (response == GTK_RESPONSE_ACCEPT) {
         start(d);
     } else if (d->run) { /* Cancel, Escape or the close button: stop the download only */
-        if (!d->cancelling) {
-            d->cancelling = true;
-            gtk_label_set_text(GTK_LABEL(d->status), _("Cancelling..."));
-            kp_ytdl_cancel(d->run);
-        }
+        cancel_run(d);
     } else {
         gtk_widget_destroy(GTK_WIDGET(dlg));
     }

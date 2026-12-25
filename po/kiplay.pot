@@ -1023,6 +1023,10 @@ msgstr ""
 msgid "Download finished"
 msgstr ""
 
+#: ui/download.c
+msgid "Downloading"
+msgstr ""
+
 #: ui/download.c:319 ui/split.c:725
 msgid "Cancelled."
 msgstr ""
