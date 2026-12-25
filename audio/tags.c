@@ -72,6 +72,9 @@ static void info_format(info_line *il, const char *path, const char *container)
     const char *slash = strrchr(path, '/');
     char name[24];
     if (dot && (!slash || dot > slash) && dot[1] && strlen(dot + 1) < sizeof name) {
+        /* cppcheck does not see dot is initialized by strrchr and
+         * checked just above. */
+        // cppcheck-suppress uninitvar
         const char *ext = dot + 1;
         size_t i = 0;
         while (ext[i]) {
