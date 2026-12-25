@@ -13,6 +13,10 @@
 
 typedef struct {
     char *title, *artist, *album; /* NULL if the file doesn't say */
+    char *info;                   /* "MP3 · joint stereo · 44.1 kHz · 320 kbps",
+                                     "MP4 · H.264 1920×1080 · 23.976 fps · AAC
+                                     stereo · 48 kHz · 192 kbps", "MIDI"...;
+                                     NULL if nothing is known */
     double duration;              /* seconds, <= 0 unknown */
 } ka_tags;
 
@@ -23,7 +27,7 @@ void ka_tags_clear(ka_tags *t);
 /* "tags-mode": one location per line on stdin, one line per location on
  * stdout, in order:
  *
- *   ok <seconds>\t<title>\t<artist>\t<album>    (empty fields: unknown)
+ *   ok <seconds>\t<title>\t<artist>\t<album>\t<info>
  *   error <message>
  *
  * Returns the exit status. */

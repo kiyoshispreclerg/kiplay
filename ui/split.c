@@ -562,7 +562,7 @@ static void succeeded(split_dlg *d)
             tags[i] = (kp_tags){f[F_TITLE][0] ? f[F_TITLE] : NULL,
                                 f[F_ARTIST][0] ? f[F_ARTIST] : NULL,
                                 f[F_ALBUM][0] ? f[F_ALBUM] : NULL,
-                                (int64_t)((piece_end(d, p) - p->start) * 1000)};
+                                (int64_t)((piece_end(d, p) - p->start) * 1000), NULL};
             if (plays && pl->position >= p->start)
                 heard = (long)i;
         }

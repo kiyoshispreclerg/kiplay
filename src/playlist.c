@@ -327,7 +327,7 @@ static void m3u_line(char *line, void *ud)
         if (title && alen && !strncmp(title, st->artist, alen) && !strncmp(title + alen, " - ", 3) &&
             title[alen + 3])
             title += alen + 3;
-        kp_tags t = {title, st->artist, st->album, st->length};
+        kp_tags t = {title, st->artist, st->album, st->length, NULL};
         char *loc = resolve(line, st->dir);
         kp_playlist_add(st->pl, loc, &t);
         g_free(loc);
@@ -423,7 +423,7 @@ kp_playlist *kp_playlist_parse_pls(const char *text, const char *dir,
         pls_item *it = &g_array_index(st.items, pls_item, i);
         if (it->file && *it->file) {
             char *loc = resolve(it->file, dir);
-            kp_tags t = {it->title, NULL, NULL, it->length};
+            kp_tags t = {it->title, NULL, NULL, it->length, NULL};
             kp_playlist_add(pl, loc, &t);
             g_free(loc);
         }

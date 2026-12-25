@@ -31,6 +31,9 @@ kp_tagreader *kp_tagreader_new(const char *program, kp_tags_cb cb, void *ud);
 void kp_tagreader_free(kp_tagreader *tr);
 
 void kp_tagreader_add(kp_tagreader *tr, int list_id, long index, const char *location);
+/* One file ahead of the queue (the selected row, for the status line):
+ * the answer comes with list_id -1. */
+void kp_tagreader_probe(kp_tagreader *tr, const char *location);
 /* Drops the requests of that playlist not yet sent (it was closed). */
 void kp_tagreader_forget(kp_tagreader *tr, int list_id);
 /* Requests not yet answered. */

@@ -38,7 +38,7 @@ static gboolean restore_status(gpointer data)
 /* A message in the status line for a few seconds. */
 static void status_message(kp_app *app, const char *text)
 {
-    gtk_label_set_text(GTK_LABEL(app->status), text);
+    gtk_label_set_text(GTK_LABEL(app->status_left), text);
     if (status_timer)
         g_source_remove(status_timer);
     status_timer = g_timeout_add_seconds(STATUS_MESSAGE_S, restore_status, app);
@@ -153,7 +153,7 @@ static void store_info(kp_app *app, const char *title, double duration)
     if (!pl || !e || !is_local(e->location))
         return;
     kp_tags t = {e->title ? NULL : title, NULL, NULL,
-                 duration > 0 ? (int64_t)(duration * 1000) : -1};
+                 duration > 0 ? (int64_t)(duration * 1000) : -1, NULL};
     if (kp_playlist_set_tags(pl, (size_t)app->playing.index, &t)) {
         kp_playlists_refresh_row(app, app->playing.playlist_id, app->playing.index);
         kp_playlists_changed(app);

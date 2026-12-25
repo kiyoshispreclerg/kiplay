@@ -42,9 +42,11 @@ typedef struct {
 typedef struct {
     const char *title, *artist, *album;
     int64_t length_ms;
+    const char *info; /* what the file is ("MP3 · joint stereo · 44.1 kHz ·
+                         320 kbps"), for the status line; not kept per entry */
 } kp_tags;
 
-#define KP_TAGS_NONE ((kp_tags){NULL, NULL, NULL, -1})
+#define KP_TAGS_NONE ((kp_tags){NULL, NULL, NULL, -1, NULL})
 
 typedef struct kp_playlist kp_playlist;
 

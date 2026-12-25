@@ -51,7 +51,7 @@ TEST(name_defaults_without_header)
 TEST(dump_round_trips)
 {
     kp_playlist *pl = kp_playlist_new("Two\nlines");
-    kp_tags a = {"A", NULL, NULL, 61500};
+    kp_tags a = {"A", NULL, NULL, 61500, NULL};
     kp_playlist_add(pl, "/a.mp3", &a);
     kp_playlist_add(pl, "/b.mp3", NULL);
     CHECK(kp_playlist_dirty(pl));
@@ -90,9 +90,9 @@ TEST(type_round_trips)
 TEST(remove_and_totals)
 {
     kp_playlist *pl = kp_playlist_new("x");
-    kp_playlist_add(pl, "/a", &(kp_tags){NULL, NULL, NULL, 1000});
+    kp_playlist_add(pl, "/a", &(kp_tags){NULL, NULL, NULL, 1000, NULL});
     kp_playlist_add(pl, "/b", NULL);
-    kp_playlist_add(pl, "/c", &(kp_tags){NULL, NULL, NULL, 2000});
+    kp_playlist_add(pl, "/c", &(kp_tags){NULL, NULL, NULL, 2000, NULL});
     size_t unknown;
     CHECK_INT_EQ(kp_playlist_total_ms(pl, &unknown), 3000);
     CHECK_INT_EQ(unknown, 1);
@@ -109,13 +109,13 @@ TEST(tags_from_the_reader)
     kp_playlist *pl = kp_playlist_parse_m3u("#EXTINF:61,Old\n/a.mp3\n/b.mp3\n", NULL, "x");
     CHECK(!kp_playlist_dirty(pl));
     /* Same title, same second: nothing to save. */
-    CHECK(!kp_playlist_set_tags(pl, 0, &(kp_tags){"Old", NULL, NULL, 61400}));
+    CHECK(!kp_playlist_set_tags(pl, 0, &(kp_tags){"Old", NULL, NULL, 61400, NULL}));
     CHECK(!kp_playlist_dirty(pl));
-    CHECK(kp_playlist_set_tags(pl, 1, &(kp_tags){NULL, "ignored", NULL, 198556}));
+    CHECK(kp_playlist_set_tags(pl, 1, &(kp_tags){NULL, "ignored", NULL, 198556, NULL}));
     const kp_entry *e = kp_playlist_get(pl, 1);
     CHECK_INT_EQ(e->length_ms, 198556);
     CHECK(e->title == NULL && e->artist == NULL);
-    CHECK(kp_playlist_set_tags(pl, 0, &(kp_tags){"New", "Artist", "", -1}));
+    CHECK(kp_playlist_set_tags(pl, 0, &(kp_tags){"New", "Artist", "", -1, NULL}));
     e = kp_playlist_get(pl, 0);
     CHECK_STR_EQ(e->title, "New");
     CHECK_STR_EQ(e->artist, "Artist");
@@ -123,9 +123,9 @@ TEST(tags_from_the_reader)
     CHECK_INT_EQ(e->length_ms, 61000);
     CHECK(kp_playlist_dirty(pl));
     /* A new title without an artist clears the old artist. */
-    CHECK(kp_playlist_set_tags(pl, 0, &(kp_tags){"New", NULL, NULL, -1}));
+    CHECK(kp_playlist_set_tags(pl, 0, &(kp_tags){"New", NULL, NULL, -1, NULL}));
     CHECK(kp_playlist_get(pl, 0)->artist == NULL);
-    CHECK(!kp_playlist_set_tags(pl, 9, &(kp_tags){"x", NULL, NULL, 1}));
+    CHECK(!kp_playlist_set_tags(pl, 9, &(kp_tags){"x", NULL, NULL, 1, NULL}));
     CHECK(!kp_playlist_get(pl, 1)->scanned);
     kp_playlist_set_scanned(pl, 1);
     CHECK(kp_playlist_get(pl, 1)->scanned);
@@ -135,8 +135,8 @@ TEST(tags_from_the_reader)
 TEST(artist_and_album_round_trip)
 {
     kp_playlist *pl = kp_playlist_new("x");
-    kp_playlist_add(pl, "/a.mp3", &(kp_tags){"Song", "Band", "Record", 200000});
-    kp_playlist_add(pl, "/b.mp3", &(kp_tags){"Only - title", NULL, NULL, -1});
+    kp_playlist_add(pl, "/a.mp3", &(kp_tags){"Song", "Band", "Record", 200000, NULL});
+    kp_playlist_add(pl, "/b.mp3", &(kp_tags){"Only - title", NULL, NULL, -1, NULL});
     char *text = kp_playlist_dump(pl);
     CHECK_STR_EQ(text, "#EXTM3U\n#PLAYLIST:x\n"
                        "#EXTINF:200,Band - Song\n#EXTART:Band\n#EXTALB:Record\n/a.mp3\n"

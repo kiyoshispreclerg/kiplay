@@ -633,9 +633,18 @@ int kp_window_run(const kp_window_opts *opts)
     app->controls = kp_controls_new(app);
     g_signal_connect(app->controls, "button-press-event", G_CALLBACK(on_controls_click), app);
     kp_fsbar_init(app);
-    app->status = gtk_label_new("");
-    gtk_misc_set_alignment(GTK_MISC(app->status), 0.0, 0.5);
-    gtk_misc_set_padding(GTK_MISC(app->status), 6, 2);
+    /* The status line: the selected track on the left, the playlist's
+     * count and total on the right. */
+    app->status = gtk_hbox_new(FALSE, 12);
+    app->status_left = gtk_label_new("");
+    gtk_misc_set_alignment(GTK_MISC(app->status_left), 0.0, 0.5);
+    gtk_misc_set_padding(GTK_MISC(app->status_left), 6, 2);
+    gtk_label_set_ellipsize(GTK_LABEL(app->status_left), PANGO_ELLIPSIZE_END);
+    app->status_right = gtk_label_new("");
+    gtk_misc_set_alignment(GTK_MISC(app->status_right), 1.0, 0.5);
+    gtk_misc_set_padding(GTK_MISC(app->status_right), 6, 2);
+    gtk_box_pack_start(GTK_BOX(app->status), app->status_left, TRUE, TRUE, 0);
+    gtk_box_pack_end(GTK_BOX(app->status), app->status_right, FALSE, FALSE, 0);
     gtk_box_pack_end(GTK_BOX(app->body), app->status, FALSE, FALSE, 0);
 
     gtk_widget_show_all(app->body);

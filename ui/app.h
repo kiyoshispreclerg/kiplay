@@ -113,7 +113,9 @@ typedef struct {
                           * and the search panel beside it while open */
     GtkWidget *controls; /* the transport bar */
     GtkWidget *paned;    /* holds video + notebook while the video shows */
-    GtkWidget *status;   /* label at the bottom */
+    GtkWidget *status;   /* the status line at the bottom (an hbox) */
+    GtkWidget *status_left;  /* the selected track, or a message */
+    GtkWidget *status_right; /* the playlist's track count and total */
     GtkWidget *chat;     /* the chat panel (chatpanel.c); beside the video when wanted */
     GtkWidget *chat_item; /* View > Chat */
     GtkWidget *vu_item, *spectrum_item; /* View > VU meter, Spectrum */

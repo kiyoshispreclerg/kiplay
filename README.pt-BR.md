@@ -141,6 +141,12 @@ Opus, Vorbis) são cortados copiando os pacotes, então cada corte cai a uns
 amostra exata. O original nunca é alterado e um arquivo que já existe nunca é
 substituído. Vídeos, música de videogame e MIDI não podem ser separados.
 
+**Linha de status:** a faixa selecionada à esquerda — o que o arquivo é
+(`MP3 · joint stereo · 44.1 kHz · 320 kbps`, `MP4 · H.264 1920×1080 ·
+23.976 fps · AAC stereo · 48 kHz · 192 kbps`, `MIDI · 16 tracks`),
+lido quando ela é selecionada; arquivo que não existe avisa em vermelho.
+O número de faixas e o tempo total da playlist ficam à direita.
+
 **Vídeo 360°:** Vídeo → Vídeo 360° (tecla `3`) enrola um vídeo
 equiretangular em volta de você: arrastar no vídeo olha em volta,
 Ctrl+roda dá zoom, Vídeo → Restaurar vista 360° volta para a frente. Quem

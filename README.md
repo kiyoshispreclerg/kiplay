@@ -142,6 +142,12 @@ Vorbis) are cut by copying their packets, so each cut lands within some
 exact sample. The original is never changed and an existing file is never
 replaced. Videos, game music and MIDI can't be split.
 
+**Status line:** the selected track on the left — what the file is
+(`MP3 · joint stereo · 44.1 kHz · 320 kbps`, `MP4 · H.264 1920×1080 ·
+23.976 fps · AAC stereo · 48 kHz · 192 kbps`, `MIDI · 16 tracks`),
+read when it is selected; a file that is not there says so in red.
+The playlist's track count and total time are on the right.
+
 **360° video:** Video → 360° video (key `3`) wraps an equirectangular
 video around you: drag on the video to look around, Ctrl+wheel zooms,
 Video → Reset 360° view goes back to the front. It is drawn by mpv's GPU

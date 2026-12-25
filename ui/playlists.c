@@ -157,11 +157,115 @@ void kp_playlists_save(kp_app *app)
 
 /* ---- status line --------------------------------------------------------- */
 
+/* The selected row's file, read when it is selected (not kept per entry:
+ * a playlist can have tens of thousands). sel_info is what the tag reader
+ * said about sel_location; NULL while it is still being read. */
+static char *sel_location, *sel_info;
+static bool sel_missing;
+
+static size_t *selected_rows(page_t *pg, size_t *n);
+static bool is_local(const char *location);
+
+/* Does a local location exist? A subtune's "?N" is not part of the name
+ * (unless a file is really called that). */
+static bool location_exists(const char *location)
+{
+    char *path = g_str_has_prefix(location, "file://")
+                     ? g_filename_from_uri(location, NULL, NULL)
+                     : g_strdup(location);
+    if (!path)
+        return false;
+    bool there = g_file_test(path, G_FILE_TEST_EXISTS);
+    if (!there) {
+        char *q = strrchr(path, '?');
+        if (q && q[1] && q[1 + strspn(q + 1, "0123456789")] == '\0') {
+            *q = '\0';
+            there = g_file_test(path, G_FILE_TEST_EXISTS);
+        }
+    }
+    g_free(path);
+    return there;
+}
+
+static void status_left(kp_app *app, const char *text, bool missing)
+{
+    gtk_label_set_text(GTK_LABEL(app->status_left), text ? text : "");
+    if (missing) {
+        GdkColor red = {0, 0xe000, 0x1b00, 0x2400};
+        gtk_widget_modify_fg(app->status_left, GTK_STATE_NORMAL, &red);
+    } else {
+        gtk_widget_modify_fg(app->status_left, GTK_STATE_NORMAL, NULL);
+    }
+}
+
+/* The left of the status line: what the selected track is, read on
+ * selection; several selected, their count and total; a file that is not
+ * there, a warning in red. */
+static void update_selected_status(kp_app *app, page_t *pg)
+{
+    size_t n = 0;
+    size_t *rows = pg ? selected_rows(pg, &n) : NULL;
+    if (!pg || n == 0) {
+        g_clear_pointer(&sel_location, g_free);
+        g_clear_pointer(&sel_info, g_free);
+        sel_missing = false;
+        status_left(app, "", false);
+        g_free(rows);
+        return;
+    }
+    kp_playlist *pl = list_of(pg);
+    if (n > 1) {
+        g_clear_pointer(&sel_location, g_free);
+        g_clear_pointer(&sel_info, g_free);
+        sel_missing = false;
+        int64_t total = 0;
+        size_t known = 0;
+        for (size_t i = 0; i < n; i++) {
+            const kp_entry *e = kp_playlist_get(pl, rows[i]);
+            if (e && e->length_ms > 0) {
+                total += e->length_ms;
+                known++;
+            }
+        }
+        char dur[32];
+        kp_format_duration(dur, sizeof dur, total);
+        char *text = known ? g_strdup_printf(ngettext("%zu track selected, %s",
+                                                      "%zu tracks selected, %s", n),
+                                             n, dur)
+                           : g_strdup_printf(ngettext("%zu track selected",
+                                                      "%zu tracks selected", n),
+                                             n);
+        status_left(app, text, false);
+        g_free(text);
+        g_free(rows);
+        return;
+    }
+    const kp_entry *e = kp_playlist_get(pl, rows[0]);
+    g_free(rows);
+    if (!e) {
+        status_left(app, "", false);
+        return;
+    }
+    if (!sel_location || strcmp(sel_location, e->location) != 0) {
+        g_free(sel_location);
+        sel_location = g_strdup(e->location);
+        g_clear_pointer(&sel_info, g_free);
+        sel_missing = is_local(e->location) && !location_exists(e->location);
+        if (!sel_missing && app->tags && is_local(e->location))
+            kp_tagreader_probe(app->tags, e->location);
+    }
+    if (sel_missing)
+        status_left(app, _("The file does not exist"), true);
+    else
+        status_left(app, sel_info, false);
+}
+
 void kp_playlists_update_status(kp_app *app)
 {
     page_t *pg = current_page(app);
+    update_selected_status(app, pg);
     if (!pg) {
-        gtk_label_set_text(GTK_LABEL(app->status), "");
+        gtk_label_set_text(GTK_LABEL(app->status_right), "");
         return;
     }
     kp_playlist *pl = list_of(pg);
@@ -180,7 +284,7 @@ void kp_playlists_update_status(kp_app *app)
         g_free(text);
         text = more;
     }
-    gtk_label_set_text(GTK_LABEL(app->status), text);
+    gtk_label_set_text(GTK_LABEL(app->status_right), text);
     g_free(text);
 }
 
@@ -229,6 +333,16 @@ static void on_need_tags(void *ud, KpPlModel *m, long index)
 static void on_tags(void *ud, int id, long index, const char *location, const kp_tags *tags)
 {
     kp_app *app = ud;
+    /* The selected row's probe, or its tags arriving with the rest: what
+     * the file is goes to the left of the status line. */
+    if (sel_location && !strcmp(sel_location, location) && tags && tags->info) {
+        g_free(sel_info);
+        sel_info = g_strdup(tags->info);
+        if (!sel_missing)
+            status_left(app, sel_info, false);
+    }
+    if (id < 0)
+        return; /* a probe: nothing else to update */
     status_soon(app);
     page_t *pg = tags ? page_for(app, id) : NULL;
     if (!pg)
@@ -484,7 +598,7 @@ static void add_thread(GTask *task, gpointer src, gpointer data, GCancellable *c
             kp_playlist *pl = kp_playlist_load(path, "");
             for (size_t i = 0; pl && i < kp_playlist_count(pl); i++) {
                 const kp_entry *e = kp_playlist_get(pl, i);
-                kp_tags t = {e->title, e->artist, e->album, e->length_ms};
+                kp_tags t = {e->title, e->artist, e->album, e->length_ms, NULL};
                 push(job->out, e->location, &t);
             }
             kp_playlist_free(pl);
@@ -531,7 +645,7 @@ static void add_done(GObject *src, GAsyncResult *res, gpointer data)
         found *f = &g_array_index(job->out, found, i);
         long where = have ? GPOINTER_TO_INT(g_hash_table_lookup(have, f->location)) - 1 : -1;
         if (where < 0) {
-            kp_tags t = {f->title, f->artist, f->album, f->length_ms};
+            kp_tags t = {f->title, f->artist, f->album, f->length_ms, NULL};
             where = at + added;
             kp_playlist_insert(pl, (size_t)where, f->location, &t);
             added++;
@@ -1196,6 +1310,7 @@ static void ensure_view(kp_app *app, page_t *pg)
     GtkTreeSelection *sel = gtk_tree_view_get_selection(tv);
     gtk_tree_selection_set_mode(sel, GTK_SELECTION_MULTIPLE);
     gtk_tree_selection_set_select_function(sel, select_allowed, pg, NULL);
+    g_signal_connect_swapped(sel, "changed", G_CALLBACK(kp_playlists_update_status), app);
 
     for (size_t c = 0; c < G_N_ELEMENTS(columns); c++) {
         GtkCellRenderer *r = gtk_cell_renderer_text_new();
@@ -1584,7 +1699,7 @@ void kp_playlists_import(kp_app *app)
         kp_playlist_set_type(pl, kp_playlist_get_type(in));
         for (size_t i = 0; i < kp_playlist_count(in); i++) {
             const kp_entry *e = kp_playlist_get(in, i);
-            kp_tags t = {e->title, e->artist, e->album, e->length_ms};
+            kp_tags t = {e->title, e->artist, e->album, e->length_ms, NULL};
             kp_playlist_add(pl, e->location, &t);
         }
         kp_playlist_free(in);
@@ -1695,6 +1810,8 @@ void kp_playlists_init(kp_app *app)
 
 void kp_playlists_free(kp_app *app)
 {
+    g_clear_pointer(&sel_location, g_free);
+    g_clear_pointer(&sel_info, g_free);
     if (status_timer) {
         g_source_remove(status_timer);
         status_timer = 0;

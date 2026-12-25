@@ -112,7 +112,7 @@ static void on_exit(void *ud, const char *why)
     lost(ud, why);
 }
 
-/* "ok 12.5\tTitle\tArtist\tAlbum" or "error ...". */
+/* "ok 12.5\tTitle\tArtist\tAlbum\tInfo" or "error ...". */
 static void on_line(void *ud, const char *line)
 {
     kp_tagreader *tr = ud;
@@ -125,13 +125,14 @@ static void on_line(void *ud, const char *line)
     }
     arm_timeout(tr);
     if (!strncmp(line, "ok ", 3)) {
-        char **f = g_strsplit(line + 3, "\t", 4);
+        char **f = g_strsplit(line + 3, "\t", 5);
         double secs = f[0] ? g_ascii_strtod(f[0], NULL) : -1;
         kp_tags t = {
             .title = f[0] && f[1] && *f[1] ? f[1] : NULL,
             .artist = f[0] && f[1] && f[2] && *f[2] ? f[2] : NULL,
             .album = f[0] && f[1] && f[2] && f[3] && *f[3] ? f[3] : NULL,
             .length_ms = secs > 0 ? (int64_t)(secs * 1000 + 0.5) : -1,
+            .info = f[0] && f[1] && f[2] && f[3] && f[4] && *f[4] ? f[4] : NULL,
         };
         answer(tr, r, &t);
         g_strfreev(f);
@@ -232,6 +233,24 @@ void kp_tagreader_add(kp_tagreader *tr, int list_id, long index, const char *loc
     fill(tr);
 }
 
+void kp_tagreader_probe(kp_tagreader *tr, const char *location)
+{
+    /* Only the latest selection matters: drop a probe not sent yet. */
+    for (GList *l = tr->pending.head; l;) {
+        GList *next = l->next;
+        request *r = l->data;
+        if (r->list_id < 0) {
+            free_request(r);
+            g_queue_delete_link(&tr->pending, l);
+        }
+        l = next;
+    }
+    request *r = g_new(request, 1);
+    *r = (request){-1, -1, g_strdup(location)};
+    g_queue_push_head(&tr->pending, r);
+    fill(tr);
+}
+
 void kp_tagreader_forget(kp_tagreader *tr, int list_id)
 {
     for (GList *l = tr->pending.head; l;) {
@@ -248,7 +267,14 @@ void kp_tagreader_forget(kp_tagreader *tr, int list_id)
 
 size_t kp_tagreader_pending(const kp_tagreader *tr)
 {
-    return tr->pending.length + tr->inflight.length;
+    /* The playlist's requests; a probe of the selected row is not reading
+     * the playlist's tags. */
+    size_t n = 0;
+    for (GList *l = tr->pending.head; l; l = l->next)
+        n += ((request *)l->data)->list_id >= 0;
+    for (GList *l = tr->inflight.head; l; l = l->next)
+        n += ((request *)l->data)->list_id >= 0;
+    return n;
 }
 
 int kp_tagreader_pid(const kp_tagreader *tr)

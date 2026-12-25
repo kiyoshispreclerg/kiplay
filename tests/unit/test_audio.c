@@ -206,6 +206,7 @@ TEST(reads_tags)
     CHECK_STR_EQ(t.artist, "Banda");
     CHECK_STR_EQ(t.album, "Disco");
     CHECK(fabs(t.duration - 0.5) < 0.01);
+    CHECK_STR_EQ(t.info, "WAV · mono · 44.1 kHz · 16-bit");
     ka_tags_clear(&t);
     char *missing = g_build_filename(dir, "none.mp3", NULL);
     CHECK(!ka_tags_read(missing, &t, err, sizeof err));
@@ -362,6 +363,7 @@ TEST(plays_midi)
     char err[256];
     CHECK_MSG(ka_tags_read(mid, &t, err, sizeof err), "%s", err);
     CHECK(fabs(t.duration - 2.5) < 0.01); /* 1 s and the tail */
+    CHECK_STR_EQ(t.info, "MIDI · 1 track");
     ka_tags_clear(&t);
 
     /* Playing it does. */
