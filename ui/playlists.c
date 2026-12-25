@@ -807,8 +807,14 @@ static void add_done(GObject *src, GAsyncResult *res, gpointer data)
         gtk_tree_view_scroll_to_cell(GTK_TREE_VIEW(pg->view), p, NULL, FALSE, 0, 0);
         gtk_tree_path_free(p);
     }
-    if (job->play && first >= 0)
+    if (job->play && first >= 0) {
+        /* What is about to play is what is shown: its playlist comes to
+         * the front with the row selected, even when the file landed in
+         * another one (a video opened while an audio-only playlist is
+         * visible goes to a mixed one). */
+        kp_playlists_select(app, pg->id, first);
         kp_player_play_at(app, pg->id, first);
+    }
     add_job_free(job);
 }
 

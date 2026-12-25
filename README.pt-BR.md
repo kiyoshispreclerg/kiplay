@@ -175,7 +175,8 @@ O tipo de uma playlist (botão direito na aba → Propriedades, ou F2) é
 "Mista" ou "Só áudio". Numa playlist só de áudio tudo toca no motor leve
 de música, vídeos também (só o som: poucos MB de memória e quase nada de
 CPU, mesmo num arquivo grande), e um vídeo aberto enquanto ela é a atual
-vai para a próxima playlist mista (uma nova, se não houver).
+vai para a próxima playlist mista (uma nova, se não houver), e essa
+playlist vem pra frente com o vídeo selecionado, já que é ele que toca.
 
 O Kiplay aparece para a área de trabalho por MPRIS (teclas de mídia,
 applets, o kikarinhas) e pode ter um ícone na bandeja.

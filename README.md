@@ -175,7 +175,8 @@ A playlist's type (right-click its tab → Properties, or F2) is "Mixed" or
 "Audio only". In an audio-only playlist everything plays on the light
 music engine, videos too (just their sound: a few MB of memory and almost
 no CPU, even for a big file), and a video you open while it is the current
-playlist goes to the next mixed playlist (a new one if there is none).
+playlist goes to the next mixed playlist (a new one if there is none), and
+that playlist comes to the front with the video selected, as it plays.
 
 Kiplay shows up to the desktop through MPRIS (media keys, applets,
 kikarinhas) and can have a tray icon.
