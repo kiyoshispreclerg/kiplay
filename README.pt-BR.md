@@ -116,7 +116,9 @@ yt-dlp: qualidade do vídeo, só áudio (m4a, mp3, opus...), modelo do nome do
 arquivo (há prontos para playlists e títulos longos; o padrão é
 `Título [ID].ext`, que o download de legendas acima entende), legendas,
 miniatura, itens da playlist (`1:3`, `1,2,5`) e argumentos extras. O comando
-que vai rodar aparece conforme você escolhe. Enquanto roda, as opções ficam
+que vai rodar aparece conforme você escolhe. A janela não bloqueia a
+principal, que continua usável com ela aberta e durante um download.
+Enquanto roda, as opções ficam
 travadas, uma barra de progresso acompanha a saída do yt-dlp (item N de M numa
 playlist) e só o Cancelar funciona. As escolhas ficam em `[download]`; o
 caminho do yt-dlp é o mesmo `[tools] ytdlp`.

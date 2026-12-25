@@ -8,11 +8,12 @@
 #include "ytdl.h"
 #include "ytdlp.h"
 
-/* File > Download...: links (one or many), a folder and yt-dlp's options in
- * a modal window. What is chosen becomes the yt-dlp command line; while it
- * runs the choices are locked, the output feeds a progress bar and
- * only Cancel works. The choices are remembered in [download] of
- * kiplay.ini.
+/* File > Download...: links (one or many), a folder and yt-dlp's options
+ * in a window of its own: the main window stays usable while it is open
+ * and while a download runs. What is chosen becomes the yt-dlp command
+ * line; while it runs the choices are locked, the output feeds a
+ * progress bar and only Cancel works. The choices are remembered in
+ * [download] of kiplay.ini.
  *
  * Memory: one window at a time (`current`), freed when it is destroyed; a
  * running yt-dlp is stopped with it. */
@@ -500,7 +501,7 @@ static void build(dl *d)
 {
     kp_prefs *p = d->app->prefs;
     d->dlg = gtk_dialog_new_with_buttons(_("Download"), GTK_WINDOW(d->app->window),
-                                         GTK_DIALOG_MODAL | GTK_DIALOG_DESTROY_WITH_PARENT, NULL);
+                                         GTK_DIALOG_DESTROY_WITH_PARENT, NULL);
     d->go = gtk_dialog_add_button(GTK_DIALOG(d->dlg), _("_Download"), GTK_RESPONSE_ACCEPT);
     d->close = gtk_dialog_add_button(GTK_DIALOG(d->dlg), _("_Close"), GTK_RESPONSE_CANCEL);
     gtk_window_set_default_size(GTK_WINDOW(d->dlg), 600, -1);

@@ -118,7 +118,9 @@ video quality, audio only (m4a, mp3, opus...), file name template (ready-made
 ones for playlists and long titles; the default is `Title [ID].ext`, which the
 subtitle download above understands), subtitles, thumbnail, playlist items
 (`1:3`, `1,2,5`) and extra arguments. The command that will run is shown as
-you choose. While it runs the choices are locked, a progress bar follows
+you choose. The window does not block the main one, which stays usable
+while it is open and while a download runs. While it runs the choices are
+locked, a progress bar follows
 yt-dlp's output (item N of M in a playlist) and only Cancel works. The choices
 are remembered in `[download]`; the yt-dlp path is the same `[tools] ytdlp`.
 
