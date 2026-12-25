@@ -201,8 +201,22 @@ void kp_layout_update_chat(kp_app *app)
     kp_layout_apply(app);
 }
 
+bool kp_layout_can_fullscreen(kp_app *app)
+{
+    /* Only a loaded video: paused counts (it is on the needle), stopped
+     * does not, and neither does audio alone. */
+    return app->playing.loaded && app->playing.has_video;
+}
+
 void kp_layout_update_video(kp_app *app)
 {
+    /* The track after a fullscreen video is audio alone: leave, and
+     * the gate in kp_layout_set_fullscreen keeps it from coming back
+     * while the audio plays. */
+    if (app->fullscreen && !kp_layout_can_fullscreen(app)) {
+        kp_layout_set_fullscreen(app, false);
+        return;
+    }
     bool want = app->video_forced || app->playing.has_video || app->fullscreen;
     if (want == app->show_video) {
         kp_layout_update_chat(app);
@@ -235,6 +249,8 @@ void kp_layout_set_fullscreen(kp_app *app, bool on)
 {
     if (on == app->fullscreen)
         return;
+    if (on && !kp_layout_can_fullscreen(app))
+        return; /* audio alone: no fullscreen, by menu, key or click */
     if (on)
         kp_layout_save(app); /* the divider to come back to */
     else

@@ -30,7 +30,7 @@ static GArray *tracks;      /* track_item */
 static GtkWidget *track_menus[3]; /* submenu per kp_track_type */
 static GtkWidget *aspect_items[G_N_ELEMENTS(aspects)];
 static GtkWidget *mute_item;
-static GtkWidget *spherical_item, *reset_view_item;
+static GtkWidget *spherical_item, *reset_view_item, *fullscreen_item;
 static GSList *engine_items; /* do nothing without KP_CAP_TRACKS: greyed */
 static bool updating;       /* menus being set from the state: no commands */
 static int last_sid;        /* to show the subtitles again after hiding them */
@@ -230,6 +230,8 @@ void kp_tracks_refresh(kp_app *app)
     }
     if (reset_view_item)
         gtk_widget_set_sensitive(reset_view_item, can360 && app->playing.file.spherical);
+    if (fullscreen_item)
+        gtk_widget_set_sensitive(fullscreen_item, kp_layout_can_fullscreen(app));
 }
 
 void kp_tracks_file_changed(kp_app *app)
@@ -448,10 +450,10 @@ void kp_tracks_menus(kp_app *app, GtkWidget *bar)
                              G_CALLBACK(kp_player_reset_view), app);
     gtk_menu_shell_append(GTK_MENU_SHELL(m), reset_view_item);
     separator(m);
-    GtkWidget *full = gtk_menu_item_new_with_mnemonic(_("_Fullscreen"));
-    g_signal_connect_swapped(full, "activate", G_CALLBACK(fullscreen), app);
-    gtk_menu_shell_append(GTK_MENU_SHELL(m), full);
-    kp_shortcuts_attach(full, "fullscreen");
+    fullscreen_item = gtk_menu_item_new_with_mnemonic(_("_Fullscreen"));
+    g_signal_connect_swapped(fullscreen_item, "activate", G_CALLBACK(fullscreen), app);
+    gtk_menu_shell_append(GTK_MENU_SHELL(m), fullscreen_item);
+    kp_shortcuts_attach(fullscreen_item, "fullscreen");
 
     m = top_menu(bar, _("_Audio"));
     track_submenu(m, _("_Track"), KP_TRACK_AUDIO);

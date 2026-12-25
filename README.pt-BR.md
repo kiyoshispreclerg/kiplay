@@ -77,7 +77,7 @@ playlist do Kiplay", esta também para pastas.
 | ← / → | volta / avança 5 s (Shift: 1 min) |
 | Ctrl+← / Ctrl+→, < / > | faixa anterior / próxima |
 | + / −, M | volume, mudo |
-| F, F11, duplo clique no vídeo | tela cheia (Esc sai; a barra de controle aparece ao mexer o mouse perto da borda, embaixo ou no topo) |
+| F, F11, duplo clique no vídeo | tela cheia, só pra vídeo: áudio sozinho nunca entra, e uma faixa de áudio depois de um vídeo em tela cheia sai dela (Esc sai; a barra de controle aparece ao mexer o mouse perto da borda, embaixo ou no topo) |
 | Ctrl+C | modo compacto: só o vídeo e os controles |
 | Ctrl+L | mostrar/ocultar as playlists (também o botão na barra de controle) |
 | # , J, V | próxima faixa de áudio, próxima legenda, mostrar/esconder legenda |

@@ -164,8 +164,12 @@ void kp_layout_save(kp_app *app);
 void kp_layout_update_video(kp_app *app);
 /* The chat panel appeared or went away (kp_chat_wanted changed). */
 void kp_layout_update_chat(kp_app *app);
-/* Only the video (and nothing else) on the whole screen, or back. */
+/* Only the video (and nothing else) on the whole screen, or back.
+ * Only a loaded video goes fullscreen (paused counts): audio alone
+ * and stopped never enter, and a fullscreen video followed by an
+ * audio track leaves. */
 void kp_layout_set_fullscreen(kp_app *app, bool on);
+bool kp_layout_can_fullscreen(kp_app *app);
 /* Shows or hides the playlists (the tabs); with no video the window
  * shrinks to the rest. Not for fullscreen and compact mode, which hide
  * them anyway. */

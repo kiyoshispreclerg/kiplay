@@ -332,8 +332,9 @@ static void context_menu(kp_app *app, GdkEventButton *ev)
     separator(m);
     kp_tracks_context_items(app, m);
     separator(m);
-    command(m, app->fullscreen ? _("Leave _fullscreen") : _("_Fullscreen"),
-            G_CALLBACK(toggle_fullscreen), app, "fullscreen");
+    GtkWidget *full = command(m, app->fullscreen ? _("Leave _fullscreen") : _("_Fullscreen"),
+                              G_CALLBACK(toggle_fullscreen), app, "fullscreen");
+    gtk_widget_set_sensitive(full, app->fullscreen || kp_layout_can_fullscreen(app));
     command(m, app->compact ? _("Leave c_ompact mode") : _("C_ompact mode"),
             G_CALLBACK(toggle_compact), app, "compact");
     if (app->chat_available)
