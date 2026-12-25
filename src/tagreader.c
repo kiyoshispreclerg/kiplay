@@ -233,20 +233,21 @@ void kp_tagreader_add(kp_tagreader *tr, int list_id, long index, const char *loc
     fill(tr);
 }
 
-void kp_tagreader_probe(kp_tagreader *tr, const char *location)
+void kp_tagreader_probe(kp_tagreader *tr, const char *location, bool tooltip)
 {
-    /* Only the latest selection matters: drop a probe not sent yet. */
+    int id = tooltip ? -2 : -1;
+    /* Only the latest of its kind matters: drop a probe not sent yet. */
     for (GList *l = tr->pending.head; l;) {
         GList *next = l->next;
         request *r = l->data;
-        if (r->list_id < 0) {
+        if (r->list_id == id) {
             free_request(r);
             g_queue_delete_link(&tr->pending, l);
         }
         l = next;
     }
     request *r = g_new(request, 1);
-    *r = (request){-1, -1, g_strdup(location)};
+    *r = (request){id, -1, g_strdup(location)};
     g_queue_push_head(&tr->pending, r);
     fill(tr);
 }

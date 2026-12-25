@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: kiplay\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-25 18:20+0000\n"
+"POT-Creation-Date: 2026-12-25 18:32+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -130,7 +130,7 @@ msgstr ""
 msgid "_Import playlist..."
 msgstr ""
 
-#: ui/window.c:244 ui/playlists.c:1390
+#: ui/window.c:244 ui/playlists.c:1451
 msgid "_Export playlist..."
 msgstr ""
 
@@ -150,7 +150,7 @@ msgstr ""
 msgid "_New"
 msgstr ""
 
-#: ui/window.c:252 ui/playlists.c:1389
+#: ui/window.c:252 ui/playlists.c:1450
 msgid "_Properties..."
 msgstr ""
 
@@ -166,11 +166,11 @@ msgstr ""
 msgid "_Search panel"
 msgstr ""
 
-#: ui/window.c:257 ui/playlists.c:1084
+#: ui/window.c:257 ui/playlists.c:1143
 msgid "_Queue / unqueue"
 msgstr ""
 
-#: ui/window.c:258 ui/playlists.c:1089
+#: ui/window.c:258 ui/playlists.c:1148
 msgid "Remove _selected"
 msgstr ""
 
@@ -331,161 +331,157 @@ msgstr ""
 msgid "could not save the playlists: %s"
 msgstr ""
 
-#: ui/playlists.c:232
-#, c-format
-msgid "%zu track selected, %s"
-msgid_plural "%zu tracks selected, %s"
-msgstr[0] ""
-msgstr[1] ""
-
-#: ui/playlists.c:235
-#, c-format
-msgid "%zu track selected"
-msgid_plural "%zu tracks selected"
-msgstr[0] ""
-msgstr[1] ""
-
-#: ui/playlists.c:258
+#: ui/playlists.c:244 ui/playlists.c:281
 msgid "The file does not exist"
 msgstr ""
 
-#: ui/playlists.c:275
+#: ui/playlists.c:304
 msgid "Empty playlist"
 msgstr ""
 
-#: ui/playlists.c:277
+#: ui/playlists.c:306
 #, c-format
 msgid "%zu track"
 msgid_plural "%zu tracks"
 msgstr[0] ""
 msgstr[1] ""
 
-#: ui/playlists.c:278
+#: ui/playlists.c:307
 #, c-format
 msgid "%zu track, %s"
 msgid_plural "%zu tracks, %s"
 msgstr[0] ""
 msgstr[1] ""
 
-#: ui/playlists.c:281
+#: ui/playlists.c:323
+#, c-format
+msgid "%s · %zu selected, %s"
+msgstr ""
+
+#: ui/playlists.c:324
+#, c-format
+msgid "%s · %zu selected"
+msgstr ""
+
+#: ui/playlists.c:331
 #, c-format
 msgid "%s — reading tags (%zu file left)"
 msgid_plural "%s — reading tags (%zu files left)"
 msgstr[0] ""
 msgstr[1] ""
 
-#: ui/playlists.c:765 ui/shortcuts.c:107
+#: ui/playlists.c:824 ui/shortcuts.c:107
 msgid "Add folder"
 msgstr ""
 
-#: ui/playlists.c:765 ui/shortcuts.c:106
+#: ui/playlists.c:824 ui/shortcuts.c:106
 msgid "Add files"
 msgstr ""
 
-#: ui/playlists.c:1043
+#: ui/playlists.c:1102
 #, c-format
 msgid "could not open the folder: %s"
 msgstr ""
 
-#: ui/playlists.c:1083
+#: ui/playlists.c:1142
 msgid "_Play"
 msgstr ""
 
-#: ui/playlists.c:1086
+#: ui/playlists.c:1145
 msgid "Cu_t"
 msgstr ""
 
-#: ui/playlists.c:1087
+#: ui/playlists.c:1146
 msgid "_Copy"
 msgstr ""
 
-#: ui/playlists.c:1088
+#: ui/playlists.c:1147
 msgid "_Paste"
 msgstr ""
 
-#: ui/playlists.c:1091
+#: ui/playlists.c:1150
 msgid "Open containing _folder"
 msgstr ""
 
-#: ui/playlists.c:1093
+#: ui/playlists.c:1152
 msgid "Spl_it into tracks…"
 msgstr ""
 
-#: ui/playlists.c:1394
+#: ui/playlists.c:1455
 msgid "Re_move"
 msgstr ""
 
-#: ui/playlists.c:1505 ui/playlists.c:1546
+#: ui/playlists.c:1566 ui/playlists.c:1607
 #, c-format
 msgid "Playlist %zu"
 msgstr ""
 
-#: ui/playlists.c:1557 ui/shortcuts.c:109
+#: ui/playlists.c:1618 ui/shortcuts.c:109
 msgid "Playlist properties"
 msgstr ""
 
-#: ui/playlists.c:1567
+#: ui/playlists.c:1628
 msgid "Mixed"
 msgstr ""
 
-#: ui/playlists.c:1568 ui/download.c:554
+#: ui/playlists.c:1629 ui/download.c:554
 msgid "Audio only"
 msgstr ""
 
-#: ui/playlists.c:1574
+#: ui/playlists.c:1635
 msgid "_Name:"
 msgstr ""
 
-#: ui/playlists.c:1575 ui/download.c:557
+#: ui/playlists.c:1636 ui/download.c:557
 msgid "_Type:"
 msgstr ""
 
-#: ui/playlists.c:1584
+#: ui/playlists.c:1645
 msgid ""
 "In an audio-only playlist every file plays on the light music engine, videos "
 "too (just their sound). Videos opened while it is the current one go to the "
 "next mixed playlist."
 msgstr ""
 
-#: ui/playlists.c:1622
+#: ui/playlists.c:1683
 #, c-format
 msgid "Close the playlist \"%s\"?"
 msgstr ""
 
-#: ui/playlists.c:1625
+#: ui/playlists.c:1686
 #, c-format
 msgid "Its %zu track will be removed from the list (the file stays)."
 msgid_plural "Its %zu tracks will be removed from the list (the files stay)."
 msgstr[0] ""
 msgstr[1] ""
 
-#: ui/playlists.c:1661
+#: ui/playlists.c:1722
 msgid "Playlists (m3u, m3u8, pls)"
 msgstr ""
 
-#: ui/playlists.c:1671
+#: ui/playlists.c:1732
 msgid "Import playlist"
 msgstr ""
 
-#: ui/playlists.c:1692
+#: ui/playlists.c:1753
 #, c-format
 msgid "Cannot read %s"
 msgstr ""
 
-#: ui/playlists.c:1722
+#: ui/playlists.c:1783
 msgid "Export playlist"
 msgstr ""
 
-#: ui/playlists.c:1735
+#: ui/playlists.c:1796
 #, c-format
 msgid "Cannot write %s"
 msgstr ""
 
-#: ui/playlists.c:1790
+#: ui/playlists.c:1851
 msgid "Playlist 1"
 msgstr ""
 
-#: ui/playlists.c:1797 ui/shortcuts.c:108
+#: ui/playlists.c:1858 ui/shortcuts.c:108
 msgid "New playlist"
 msgstr ""
 
@@ -543,77 +539,77 @@ msgstr ""
 msgid "360° video off"
 msgstr ""
 
-#: ui/player.c:535
+#: ui/player.c:536
 msgid "mpv was not found; playing video with MPlayer"
 msgstr ""
 
-#: ui/player.c:538
+#: ui/player.c:539
 msgid "mpv was not found: playing with MPlayer"
 msgstr ""
 
-#: ui/player.c:541
+#: ui/player.c:542
 msgid ""
 "The experience will not be the expected one: no tracks menu, no gapless, no "
 "chat over a fullscreen video, and some formats may not play. Install mpv for "
 "the full Kiplay."
 msgstr ""
 
-#: ui/player.c:587
+#: ui/player.c:588
 msgid "Cannot run the music engine (kiplay-audio)"
 msgstr ""
 
-#: ui/player.c:589
+#: ui/player.c:590
 msgid "Cannot run the player program (MPlayer)"
 msgstr ""
 
-#: ui/player.c:590
+#: ui/player.c:591
 msgid "Cannot run the player program (mpv)"
 msgstr ""
 
-#: ui/player.c:593
+#: ui/player.c:594
 msgid ""
 "Reinstall Kiplay, or play music through mpv with [playback] engine = mpv in "
 "kiplay.ini."
 msgstr ""
 
-#: ui/player.c:596
+#: ui/player.c:597
 msgid ""
 "Install MPlayer, or set its path in kiplay.ini ([mplayer] program = ...)."
 msgstr ""
 
-#: ui/player.c:597
+#: ui/player.c:598
 msgid "Install mpv, or set its path in kiplay.ini ([mpv] program = ...)."
 msgstr ""
 
-#: ui/player.c:626 ui/subdl.c:108
+#: ui/player.c:627 ui/subdl.c:108
 #, c-format
 msgid "cannot read the captions %s: %s"
 msgstr ""
 
-#: ui/player.c:711
+#: ui/player.c:712
 #, c-format
 msgid "Resuming at %s"
 msgstr ""
 
-#: ui/player.c:895
+#: ui/player.c:896
 msgid "Muted"
 msgstr ""
 
-#: ui/player.c:895
+#: ui/player.c:896
 msgid "Sound on"
 msgstr ""
 
-#: ui/player.c:997
+#: ui/player.c:998
 #, c-format
 msgid "Could not play %s"
 msgstr ""
 
-#: ui/player.c:1086
+#: ui/player.c:1087
 #, c-format
 msgid "the player program stopped (%s)"
 msgstr ""
 
-#: ui/player.c:1089
+#: ui/player.c:1090
 msgid "The player program keeps stopping; giving up for now."
 msgstr ""
 

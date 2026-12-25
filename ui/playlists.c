@@ -157,11 +157,17 @@ void kp_playlists_save(kp_app *app)
 
 /* ---- status line --------------------------------------------------------- */
 
-/* The selected row's file, read when it is selected (not kept per entry:
- * a playlist can have tens of thousands). sel_info is what the tag reader
- * said about sel_location; NULL while it is still being read. */
-static char *sel_location, *sel_info;
-static bool sel_missing;
+/* What a file is ("MP3 · joint stereo · 44.1 kHz · 320 kbps"), read when
+ * it is needed and kept for one file at a time -- the left of the status
+ * line (the playing track, or the selected one when nothing plays) and a
+ * row's tooltip -- never per entry: a playlist can have tens of
+ * thousands. info is what the tag reader said; NULL while it reads. */
+typedef struct {
+    char *location, *info;
+    bool missing;
+} file_info;
+static file_info status_file, tip_file;
+static GtkWidget *tip_view; /* the view whose tooltip may be waiting */
 
 static size_t *selected_rows(page_t *pg, size_t *n);
 static bool is_local(const char *location);
@@ -187,6 +193,20 @@ static bool location_exists(const char *location)
     return there;
 }
 
+/* Points a file_info at a location, asking the tag reader what it is
+ * when it changed. A stream is not probed (nothing local to read). */
+static void file_info_ask(kp_app *app, file_info *fi, const char *location, bool tooltip)
+{
+    if (fi->location && location && !strcmp(fi->location, location))
+        return;
+    g_free(fi->location);
+    fi->location = g_strdup(location);
+    g_clear_pointer(&fi->info, g_free);
+    fi->missing = location && is_local(location) && !location_exists(location);
+    if (location && !fi->missing && app->tags && is_local(location))
+        kp_tagreader_probe(app->tags, location, tooltip);
+}
+
 static void status_left(kp_app *app, const char *text, bool missing)
 {
     gtk_label_set_text(GTK_LABEL(app->status_left), text ? text : "");
@@ -198,72 +218,81 @@ static void status_left(kp_app *app, const char *text, bool missing)
     }
 }
 
-/* The left of the status line: what the selected track is, read on
- * selection; several selected, their count and total; a file that is not
- * there, a warning in red. */
-static void update_selected_status(kp_app *app, page_t *pg)
+/* The left of the status line: the playing track (paused counts), or the
+ * selected one when nothing plays. Other rows say what they are in a
+ * tooltip. */
+static void update_status_left(kp_app *app, page_t *pg)
 {
-    size_t n = 0;
-    size_t *rows = pg ? selected_rows(pg, &n) : NULL;
-    if (!pg || n == 0) {
-        g_clear_pointer(&sel_location, g_free);
-        g_clear_pointer(&sel_info, g_free);
-        sel_missing = false;
-        status_left(app, "", false);
-        g_free(rows);
-        return;
-    }
-    kp_playlist *pl = list_of(pg);
-    if (n > 1) {
-        g_clear_pointer(&sel_location, g_free);
-        g_clear_pointer(&sel_info, g_free);
-        sel_missing = false;
-        int64_t total = 0;
-        size_t known = 0;
-        for (size_t i = 0; i < n; i++) {
-            const kp_entry *e = kp_playlist_get(pl, rows[i]);
-            if (e && e->length_ms > 0) {
-                total += e->length_ms;
-                known++;
-            }
+    const char *location = NULL;
+    const char *mark = "";
+    if ((app->playing.loaded || app->playing.starting) && app->playing.location) {
+        location = app->playing.location;
+        mark = app->playing.paused ? "⏸ " : "▶ ";
+    } else if (pg) {
+        size_t n = 0;
+        size_t *rows = selected_rows(pg, &n);
+        if (n == 1) {
+            const kp_entry *e = kp_playlist_get(list_of(pg), rows[0]);
+            location = e ? e->location : NULL;
         }
-        char dur[32];
-        kp_format_duration(dur, sizeof dur, total);
-        char *text = known ? g_strdup_printf(ngettext("%zu track selected, %s",
-                                                      "%zu tracks selected, %s", n),
-                                             n, dur)
-                           : g_strdup_printf(ngettext("%zu track selected",
-                                                      "%zu tracks selected", n),
-                                             n);
+        g_free(rows);
+    }
+    file_info_ask(app, &status_file, location, false);
+    if (!location) {
+        status_left(app, "", false);
+    } else if (status_file.missing) {
+        status_left(app, _("The file does not exist"), true);
+    } else if (status_file.info) {
+        char *text = g_strdup_printf("%s%s", mark, status_file.info);
         status_left(app, text, false);
         g_free(text);
-        g_free(rows);
-        return;
+    } else {
+        status_left(app, mark, false);
     }
-    const kp_entry *e = kp_playlist_get(pl, rows[0]);
-    g_free(rows);
-    if (!e) {
-        status_left(app, "", false);
-        return;
+}
+
+/* A row's tooltip: what that file is, or that it is not there. */
+static gboolean on_row_tooltip(GtkWidget *view, gint x, gint y, gboolean keyboard,
+                               GtkTooltip *tooltip, gpointer data)
+{
+    page_t *pg = data;
+    kp_app *app = g_object_get_data(G_OBJECT(view), "kp-app");
+    if (pg->dragging)
+        return FALSE;
+    GtkTreePath *path = NULL;
+    if (keyboard) {
+        gtk_tree_view_get_cursor(GTK_TREE_VIEW(view), &path, NULL);
+    } else {
+        int bx, by;
+        gtk_tree_view_convert_widget_to_bin_window_coords(GTK_TREE_VIEW(view), x, y, &bx, &by);
+        gtk_tree_view_get_path_at_pos(GTK_TREE_VIEW(view), bx, by, &path, NULL, NULL, NULL);
     }
-    if (!sel_location || strcmp(sel_location, e->location) != 0) {
-        g_free(sel_location);
-        sel_location = g_strdup(e->location);
-        g_clear_pointer(&sel_info, g_free);
-        sel_missing = is_local(e->location) && !location_exists(e->location);
-        if (!sel_missing && app->tags && is_local(e->location))
-            kp_tagreader_probe(app->tags, e->location);
+    if (!path)
+        return FALSE;
+    long index = gtk_tree_path_get_indices(path)[0];
+    gtk_tree_path_free(path);
+    const kp_entry *e = kp_playlist_get(list_of(pg), (size_t)index);
+    if (!e || !is_local(e->location))
+        return FALSE;
+    tip_view = view;
+    file_info_ask(app, &tip_file, e->location, true);
+    if (tip_file.missing) {
+        char *markup = g_markup_printf_escaped(
+            "<span foreground=\"#e01b24\">%s</span>", _("The file does not exist"));
+        gtk_tooltip_set_markup(tooltip, markup);
+        g_free(markup);
+        return TRUE;
     }
-    if (sel_missing)
-        status_left(app, _("The file does not exist"), true);
-    else
-        status_left(app, sel_info, false);
+    if (!tip_file.info)
+        return FALSE; /* still reading: shown when the answer comes */
+    gtk_tooltip_set_text(tooltip, tip_file.info);
+    return TRUE;
 }
 
 void kp_playlists_update_status(kp_app *app)
 {
     page_t *pg = current_page(app);
-    update_selected_status(app, pg);
+    update_status_left(app, pg);
     if (!pg) {
         gtk_label_set_text(GTK_LABEL(app->status_right), "");
         return;
@@ -276,6 +305,27 @@ void kp_playlists_update_status(kp_app *app)
                  : unknown == n
                      ? g_strdup_printf(ngettext("%zu track", "%zu tracks", n), n)
                      : g_strdup_printf(ngettext("%zu track, %s", "%zu tracks, %s", n), n, total);
+    /* Several rows selected: how many, and how long they add up to. */
+    size_t sel_n = 0;
+    size_t *rows = selected_rows(pg, &sel_n);
+    if (sel_n > 1) {
+        int64_t sel_total = 0;
+        size_t known = 0;
+        for (size_t i = 0; i < sel_n; i++) {
+            const kp_entry *e = kp_playlist_get(pl, rows[i]);
+            if (e && e->length_ms > 0) {
+                sel_total += e->length_ms;
+                known++;
+            }
+        }
+        char dur[32];
+        kp_format_duration(dur, sizeof dur, sel_total);
+        char *more = known ? g_strdup_printf(_("%s · %zu selected, %s"), text, sel_n, dur)
+                           : g_strdup_printf(_("%s · %zu selected"), text, sel_n);
+        g_free(text);
+        text = more;
+    }
+    g_free(rows);
     size_t reading = app->tags ? kp_tagreader_pending(app->tags) : 0;
     if (reading) {
         char *more = g_strdup_printf(ngettext("%s — reading tags (%zu file left)",
@@ -333,13 +383,21 @@ static void on_need_tags(void *ud, KpPlModel *m, long index)
 static void on_tags(void *ud, int id, long index, const char *location, const kp_tags *tags)
 {
     kp_app *app = ud;
-    /* The selected row's probe, or its tags arriving with the rest: what
-     * the file is goes to the left of the status line. */
-    if (sel_location && !strcmp(sel_location, location) && tags && tags->info) {
-        g_free(sel_info);
-        sel_info = g_strdup(tags->info);
-        if (!sel_missing)
-            status_left(app, sel_info, false);
+    /* A probe's answer, or the tags of a file the status line or a
+     * tooltip is showing arriving with the rest. */
+    if (tags && tags->info) {
+        if (status_file.location && !strcmp(status_file.location, location)) {
+            g_free(status_file.info);
+            status_file.info = g_strdup(tags->info);
+            if (id == -1)
+                update_status_left(app, current_page(app));
+        }
+        if (tip_file.location && !strcmp(tip_file.location, location)) {
+            g_free(tip_file.info);
+            tip_file.info = g_strdup(tags->info);
+            if (id == -2 && tip_view)
+                gtk_widget_trigger_tooltip_query(tip_view);
+        }
     }
     if (id < 0)
         return; /* a probe: nothing else to update */
@@ -388,6 +446,7 @@ void kp_playlists_mark_playing(kp_app *app, int id, long index)
         kp_plmodel_set_playing(pg->model, index);
         gtk_widget_show(pg->tab_icon);
     }
+    kp_playlists_update_status(app);
 }
 
 void kp_playlists_scroll_to_playing(kp_app *app, int id, long index)
@@ -1311,6 +1370,8 @@ static void ensure_view(kp_app *app, page_t *pg)
     gtk_tree_selection_set_mode(sel, GTK_SELECTION_MULTIPLE);
     gtk_tree_selection_set_select_function(sel, select_allowed, pg, NULL);
     g_signal_connect_swapped(sel, "changed", G_CALLBACK(kp_playlists_update_status), app);
+    gtk_widget_set_has_tooltip(view, TRUE);
+    g_signal_connect(view, "query-tooltip", G_CALLBACK(on_row_tooltip), pg);
 
     for (size_t c = 0; c < G_N_ELEMENTS(columns); c++) {
         GtkCellRenderer *r = gtk_cell_renderer_text_new();
@@ -1810,8 +1871,10 @@ void kp_playlists_init(kp_app *app)
 
 void kp_playlists_free(kp_app *app)
 {
-    g_clear_pointer(&sel_location, g_free);
-    g_clear_pointer(&sel_info, g_free);
+    g_clear_pointer(&status_file.location, g_free);
+    g_clear_pointer(&status_file.info, g_free);
+    g_clear_pointer(&tip_file.location, g_free);
+    g_clear_pointer(&tip_file.info, g_free);
     if (status_timer) {
         g_source_remove(status_timer);
         status_timer = 0;

@@ -497,6 +497,7 @@ static void stopped(kp_app *app)
     update_buttons(app);
     update_title(app);
     kp_controls_update(app);
+    kp_playlists_update_status(app);
 }
 
 static void on_mpv_event(void *ud, const kp_event *ev);
@@ -1111,6 +1112,7 @@ static void on_event(void *ud, const kp_event *ev)
         kp_layout_update_video(app);
         kp_tracks_refresh(app);
         update_buttons(app);
+        kp_playlists_update_status(app);
         kp_player_requeue(app);
         break;
     case KP_EV_DURATION:
@@ -1127,6 +1129,7 @@ static void on_event(void *ud, const kp_event *ev)
     case KP_EV_PAUSED:
         p->paused = ev->flag;
         update_buttons(app);
+        kp_playlists_update_status(app);
         break;
     case KP_EV_VIDEO:
         p->has_video = ev->flag;
