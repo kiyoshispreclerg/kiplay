@@ -72,9 +72,12 @@ static void info_format(info_line *il, const char *path, const char *container)
     const char *slash = strrchr(path, '/');
     char name[24];
     if (dot && (!slash || dot > slash) && dot[1] && strlen(dot + 1) < sizeof name) {
-        size_t i;
-        for (i = 0; dot[1 + i]; i++)
-            name[i] = (char)toupper((unsigned char)dot[1 + i]);
+        const char *ext = dot + 1;
+        size_t i = 0;
+        while (ext[i]) {
+            name[i] = (char)toupper((unsigned char)ext[i]);
+            i++;
+        }
         name[i] = '\0';
         if (!strcmp(name, "MID") || !strcmp(name, "KAR"))
             memcpy(name, "MIDI", 5);
