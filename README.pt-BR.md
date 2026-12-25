@@ -120,7 +120,9 @@ que vai rodar aparece conforme você escolhe. A janela não bloqueia a
 principal, que continua usável com ela aberta e durante um download.
 Enquanto roda, as opções ficam
 travadas, uma barra de progresso acompanha a saída do yt-dlp (item N de M numa
-playlist) e só o Cancelar funciona. As escolhas ficam em `[download]`; o
+playlist) e só o Cancelar funciona. Ele pode adicionar cada arquivo baixado a
+uma playlist conforme ele chega: a visível, outra pelo nome, ou uma nova
+criada pelo primeiro arquivo. As escolhas ficam em `[download]`; o
 caminho do yt-dlp é o mesmo `[tools] ytdlp`.
 
 **Separar em faixas:** clique direito numa faixa → "Separar em faixas..."

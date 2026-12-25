@@ -44,6 +44,17 @@ TEST(audio_only_ignores_video_options)
     g_strfreev(a);
 }
 
+TEST(print_filepath_asks_for_the_final_path)
+{
+    char *urls[] = {"u", NULL};
+    kp_ytdl_opts o = {.urls = urls, .print_filepath = true};
+    char **a = kp_ytdl_argv("yt-dlp", &o, NULL);
+    char *line = kp_ytdl_command_line(a);
+    CHECK_STR_EQ(line, "yt-dlp --newline --no-simulate --print after_move:filepath -- u");
+    g_free(line);
+    g_strfreev(a);
+}
+
 TEST(rejects_bad_input)
 {
     char *none[] = {NULL};
@@ -150,6 +161,7 @@ int main(void)
     RUN(splits_links_by_space_and_line);
     RUN(builds_the_command);
     RUN(audio_only_ignores_video_options);
+    RUN(print_filepath_asks_for_the_final_path);
     RUN(rejects_bad_input);
     RUN(reads_progress);
     RUN(runs_and_reports_the_last_error);

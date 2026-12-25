@@ -141,6 +141,10 @@ msgstr "_Arquivo"
 msgid "_Add files..."
 msgstr "_Adicionar arquivos..."
 
+#: ui/download.c
+msgid "_Add downloaded files to playlist:"
+msgstr "_Adicionar arquivos baixados à playlist:"
+
 #: ui/window.c:241
 msgid "Add _folder..."
 msgstr "Adicionar _pasta..."

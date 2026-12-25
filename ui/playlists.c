@@ -840,6 +840,46 @@ static page_t *next_mixed_page(kp_app *app, page_t *from)
     return current_page(app);
 }
 
+/* The notebook holds more than playlists (the video page); only the
+ * playlist pages count here, in tab order. */
+int kp_playlists_tab_count(kp_app *app)
+{
+    int n = gtk_notebook_get_n_pages(GTK_NOTEBOOK(app->notebook)), count = 0;
+    for (int i = 0; i < n; i++)
+        if (page_at(app, i))
+            count++;
+    return count;
+}
+
+const char *kp_playlists_tab_name(kp_app *app, int tab, int *id, bool *current)
+{
+    int n = gtk_notebook_get_n_pages(GTK_NOTEBOOK(app->notebook));
+    for (int i = 0; i < n; i++) {
+        page_t *pg = page_at(app, i);
+        if (!pg || tab-- > 0)
+            continue;
+        if (id)
+            *id = pg->id;
+        if (current)
+            *current = pg == current_page(app);
+        return kp_playlist_name(list_of(pg));
+    }
+    return NULL;
+}
+
+int kp_playlists_add_to(kp_app *app, int id, char **locations)
+{
+    page_t *pg = id >= 0 ? page_for(app, id) : NULL;
+    if (!pg) {
+        kp_playlists_new(app);
+        pg = current_page(app);
+        if (!pg)
+            return -1;
+    }
+    add_locations(app, pg, -1, locations, true, false);
+    return pg->id;
+}
+
 void kp_playlists_open(kp_app *app, char **locations, bool play, bool new_playlist)
 {
     if (new_playlist) {

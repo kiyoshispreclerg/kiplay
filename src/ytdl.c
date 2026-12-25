@@ -66,6 +66,14 @@ char **kp_ytdl_argv(const char *program, const kp_ytdl_opts *o, char **err)
     GPtrArray *a = g_ptr_array_new();
     add(a, program);
     add(a, "--newline"); /* one progress line per update, not carriage returns */
+    if (o->print_filepath) {
+        /* The final path of each file, after merging and moving: how the
+         * window knows what to add to a playlist. --print alone would
+         * only simulate. */
+        add(a, "--no-simulate");
+        add(a, "--print");
+        add(a, "after_move:filepath");
+    }
     if (nonempty(o->dest)) {
         add(a, "-P");
         add(a, o->dest);

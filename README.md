@@ -121,7 +121,9 @@ subtitle download above understands), subtitles, thumbnail, playlist items
 you choose. The window does not block the main one, which stays usable
 while it is open and while a download runs. While it runs the choices are
 locked, a progress bar follows
-yt-dlp's output (item N of M in a playlist) and only Cancel works. The choices
+yt-dlp's output (item N of M in a playlist) and only Cancel works. It can
+add each downloaded file to a playlist as it lands: the visible one, another
+by name, or a new one made by the first file. The choices
 are remembered in `[download]`; the yt-dlp path is the same `[tools] ytdlp`.
 
 **Splitting into tracks:** right click on a track → "Split into tracks..."

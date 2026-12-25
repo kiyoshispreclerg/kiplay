@@ -24,6 +24,9 @@ typedef struct {
     GtkWidget *dlg, *inputs, *urls, *dest, *tmpl, *kind, *aformat, *height, *remux;
     GtkWidget *subs, *langs, *auto_subs, *thumb, *restrict_names, *no_playlist, *items;
     GtkWidget *skip, *extra, *log, *bar, *status, *go, *close;
+    GtkWidget *add_to, *add_list; /* add the downloads to a playlist */
+    int *add_ids;                 /* the combo's playlist ids; -1: a new one */
+    int add_target;               /* where this run adds; -2: nowhere, -1: new */
     kp_ytdl *run;
     char **queue;     /* the links, one yt-dlp each */
     int link, links;  /* which one is running, of how many */
@@ -127,6 +130,7 @@ static char **current_argv(dl *d, const char *program, char *const *only, char *
         .no_playlist = on(d->no_playlist),
         .items = items,
         .skip_download = on(d->skip),
+        .print_filepath = on(d->add_to),
         .extra = extra,
     };
     char **argv = kp_ytdl_argv(program, &o, err);
@@ -165,6 +169,7 @@ static void remember(dl *d)
     kp_prefs_set_bool(p, "download", "thumbnail", on(d->thumb));
     kp_prefs_set_bool(p, "download", "restrict_names", on(d->restrict_names));
     kp_prefs_set_bool(p, "download", "no_playlist", on(d->no_playlist));
+    kp_prefs_set_bool(p, "download", "add_to_playlist", on(d->add_to));
     s = entry_text(d->extra);
     kp_prefs_set_str(p, "download", "extra", s);
     g_free(s);
@@ -182,6 +187,7 @@ static void refresh(dl *d)
     gtk_widget_set_sensitive(d->remux, !audio);
     gtk_widget_set_sensitive(d->langs, on(d->subs));
     gtk_widget_set_sensitive(d->auto_subs, on(d->subs));
+    gtk_widget_set_sensitive(d->add_list, on(d->add_to));
 }
 
 static void on_changed(GtkWidget *w, gpointer data)
@@ -255,6 +261,18 @@ static void on_line(void *ud, const char *line)
     log_add(d, line);
     if (kp_ytdl_progress_feed(&d->prog, line))
         show_progress(d);
+    /* With "add to playlist" on, yt-dlp prints each finished file's
+     * path on its own line (after_move:filepath): add it as it lands,
+     * so a cancelled run keeps what did download. A new playlist is
+     * made by the first file, not before. */
+    if (d->add_target >= -1 && line[0] && line[0] != '[') {
+        char *path = g_canonicalize_filename(line, NULL);
+        if (g_file_test(path, G_FILE_TEST_IS_REGULAR)) {
+            char *locs[] = {path, NULL};
+            d->add_target = kp_playlists_add_to(d->app, d->add_target, locs);
+        }
+        g_free(path);
+    }
 }
 
 static void next_link(dl *d);
@@ -392,6 +410,11 @@ static void start(dl *d)
     g_free(dest);
     g_free(dest_x);
     remember(d);
+    d->add_target = -2;
+    if (on(d->add_to)) {
+        int i = gtk_combo_box_get_active(GTK_COMBO_BOX(d->add_list));
+        d->add_target = i >= 0 ? d->add_ids[i] : -1;
+    }
     char *text = urls_text(d);
     d->queue = kp_ytdl_split_urls(text);
     g_free(text);
@@ -414,6 +437,7 @@ static void on_destroy(GtkWidget *w, gpointer data)
         kp_ytdl_abort(d->run);
     queue_free(d);
     kp_ytdl_progress_clear(&d->prog);
+    g_free(d->add_ids);
     g_free(d->program);
     g_free(d);
     current = NULL;
@@ -495,6 +519,47 @@ static char *default_langs(const kp_prefs *p)
     if (!out->len)
         g_string_append(out, "all");
     return g_string_free(out, FALSE);
+}
+
+/* The playlist chooser: every tab by name, the visible one chosen, and
+ * "New playlist" last. Refilled when it opens, since the main window
+ * stays usable and playlists come and go meanwhile; the choice is
+ * kept by id. */
+static void fill_add_list(dl *d, bool keep_choice)
+{
+    int want = -2; /* the id chosen, -1 for new, -2: the visible one */
+    int active = gtk_combo_box_get_active(GTK_COMBO_BOX(d->add_list));
+    if (keep_choice && active >= 0)
+        want = d->add_ids[active];
+    GtkListStore *store = GTK_LIST_STORE(gtk_combo_box_get_model(GTK_COMBO_BOX(d->add_list)));
+    gtk_list_store_clear(store);
+    g_free(d->add_ids);
+    int n = kp_playlists_tab_count(d->app);
+    d->add_ids = g_new(int, n + 1);
+    int choose = n; /* the new playlist, if nothing else matches */
+    for (int i = 0; i < n; i++) {
+        int id;
+        bool visible;
+        const char *name = kp_playlists_tab_name(d->app, i, &id, &visible);
+        d->add_ids[i] = id;
+        gtk_combo_box_text_append_text(GTK_COMBO_BOX_TEXT(d->add_list), name);
+        if (want == -2 ? visible : id == want)
+            choose = i;
+    }
+    d->add_ids[n] = -1;
+    gtk_combo_box_text_append_text(GTK_COMBO_BOX_TEXT(d->add_list), _("New playlist"));
+    if (want == -1)
+        choose = n;
+    gtk_combo_box_set_active(GTK_COMBO_BOX(d->add_list), choose);
+}
+
+static void on_add_list_open(GtkWidget *w, GParamSpec *spec, gpointer data)
+{
+    (void)spec;
+    gboolean shown;
+    g_object_get(w, "popup-shown", &shown, NULL);
+    if (shown)
+        fill_add_list(data, true);
 }
 
 static void build(dl *d)
@@ -620,6 +685,15 @@ static void build(dl *d)
     gtk_box_pack_start(GTK_BOX(d->inputs), opts, FALSE, FALSE, 0);
     row(t, &r, _("Subtitle _languages:"), d->langs);
 
+    GtkWidget *add_box = gtk_hbox_new(FALSE, 6);
+    d->add_to = check(p, _("_Add downloaded files to playlist:"), "add_to_playlist", false);
+    d->add_list = gtk_combo_box_text_new();
+    gtk_box_pack_start(GTK_BOX(add_box), d->add_to, FALSE, FALSE, 0);
+    gtk_box_pack_start(GTK_BOX(add_box), d->add_list, TRUE, TRUE, 0);
+    gtk_box_pack_start(GTK_BOX(d->inputs), add_box, FALSE, FALSE, 0);
+    fill_add_list(d, false);
+    g_signal_connect(d->add_list, "notify::popup-shown", G_CALLBACK(on_add_list_open), d);
+
     d->bar = gtk_progress_bar_new();
     d->status = gtk_label_new("");
     gtk_misc_set_alignment(GTK_MISC(d->status), 0, 0.5);
@@ -659,7 +733,7 @@ static void build(dl *d)
     watch(d, d->items, "changed");
     watch(d, d->extra, "changed");
     GtkWidget *toggles[] = {d->remux, d->thumb, d->subs, d->auto_subs, d->restrict_names,
-                            d->no_playlist, d->skip};
+                            d->no_playlist, d->skip, d->add_to};
     for (guint i = 0; i < G_N_ELEMENTS(toggles); i++)
         watch(d, toggles[i], "toggled");
     g_signal_connect(buf, "changed", G_CALLBACK(on_changed), d);

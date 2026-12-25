@@ -249,6 +249,14 @@ kp_playlist *kp_playlists_get(kp_app *app, int id);
  * playlist (ones already there are found, not repeated; folders are
  * walked, in the background) and, with play, the first one played. */
 void kp_playlists_open(kp_app *app, char **locations, bool play, bool new_playlist);
+/* The tabs, for a chooser: how many, and each one's name, id and whether
+ * it is the visible one. */
+int kp_playlists_tab_count(kp_app *app);
+const char *kp_playlists_tab_name(kp_app *app, int tab, int *id, bool *current);
+/* Adds locations at the end of the playlist with that id (one already
+ * there is not added twice); id -1: a new playlist, shown. Returns the
+ * id added to, or -1. */
+int kp_playlists_add_to(kp_app *app, int id, char **locations);
 /* Something changed in a playlist: write it soon. */
 void kp_playlists_changed(kp_app *app);
 /* Alt+Up/Down: the selected rows one row up (delta < 0) or down. */

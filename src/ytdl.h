@@ -30,6 +30,7 @@ typedef struct {
     bool no_playlist;
     const char *items;        /* -I: "1:3", "1,2,5"; empty: all */
     bool skip_download;
+    bool print_filepath;      /* print each finished file's path */
     const char *extra;        /* more arguments, shell-quoted; may be NULL */
 } kp_ytdl_opts;
 
