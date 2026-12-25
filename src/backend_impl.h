@@ -27,6 +27,8 @@ typedef struct {
     void (*add_sub)(kp_backend *b, const kp_sub_file *file, bool select);
     void (*set_delay)(kp_backend *b, kp_track_type type, double seconds);
     void (*set_aspect)(kp_backend *b, const char *aspect);
+    void (*set_spherical)(kp_backend *b, bool on);                    /* KP_CAP_SPHERICAL */
+    void (*set_view)(kp_backend *b, double yaw, double pitch, double fov);
     void (*show_text)(kp_backend *b, const char *text);
     void (*overlay)(kp_backend *b, const char *path, int x, int y, int w, int h, int stride);
     void (*set_margin_right)(kp_backend *b, double ratio);

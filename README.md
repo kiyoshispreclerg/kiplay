@@ -85,6 +85,7 @@ too.
 | # , J, V | next audio track, next subtitle, show/hide subtitles |
 | Ctrl++ / Ctrl+−, X / Z | audio delay, subtitle delay (100 ms) |
 | A | next aspect ratio (4:3, 16:9...) |
+| 3 | 360° video on/off (drag on the video to look around, Ctrl+wheel zooms) |
 | Enter, double click on the list | plays the track |
 | Double click on a tab | plays that playlist from the track it was at |
 | Del | removes from the playlist |
@@ -140,6 +141,13 @@ Vorbis) are cut by copying their packets, so each cut lands within some
 25 ms of its time; lossless ones (FLAC, WAV, ALAC, WavPack) are cut on the
 exact sample. The original is never changed and an existing file is never
 replaced. Videos, game music and MIDI can't be split.
+
+**360° video:** Video → 360° video (key `3`) wraps an equirectangular
+video around you: drag on the video to look around, Ctrl+wheel zooms,
+Video → Reset 360° view goes back to the front. It is drawn by mpv's GPU
+renderer, so it costs a pass at the window's size on top of decoding the
+video itself. It needs mpv with the gpu/gpu-next output (not MPlayer, not
+`vo = xv`). The choice is remembered for the file, like the aspect ratio.
 
 Kiplay remembers, for each video, where it stopped, the audio and
 subtitle tracks chosen, the delays and the aspect ratio (in

@@ -11,6 +11,7 @@
 #include "json.h"
 #include "lineio.h"
 #include "log.h"
+#include "util.h"
 
 /* mpv in --idle mode, driven over its JSON IPC socket
  * (https://mpv.io/manual/stable/#json-ipc). One JSON object per line each
@@ -23,6 +24,7 @@ enum {
     OBS_TITLE,
     OBS_TRACKS,
     OBS_METADATA,
+    OBS_VO,
 };
 #define REQ_TIME 100
 
@@ -50,6 +52,14 @@ typedef struct {
      * after them: -1 = mpv's choice. */
     GArray *subs; /* of owned kp_sub_file strings */
     int sub_choice;
+    /* 360° video: whether the file wants it (spherical), whether the
+     * shader is in mpv's list now (shader_on, and the file it is), where
+     * the view looks, and whether the output runs shaders at all
+     * (gpu/gpu-next; xv and friends don't). */
+    char *shader_path;
+    int shader_serial;
+    double view_yaw, view_pitch, view_fov;
+    bool spherical, shader_on, vo_gpu;
 } mpv;
 
 static void emit(mpv *m, kp_event_type type, double value, bool flag, const char *text)
@@ -185,6 +195,13 @@ void kp_mpv_parse_line(const char *line, kp_event_cb cb, void *ud)
             g_free(tracks);
             break;
         }
+        case OBS_VO:
+            ev = make_event(KP_EV_VO, 0,
+                            cJSON_IsString(data) && (!strcmp(data->valuestring, "gpu") ||
+                                                     !strcmp(data->valuestring, "gpu-next")),
+                            cJSON_IsString(data) ? data->valuestring : NULL);
+            send = true;
+            break;
         case OBS_METADATA: {
             /* Audacious's "Artist - Title"; the title alone if no artist. */
             const char *title = tag(data, "title"), *artist = tag(data, "artist");
@@ -225,6 +242,7 @@ static void send_json(mpv *m, cJSON *cmd);
 static cJSON *command(const char *name);
 static cJSON *args_of(cJSON *cmd);
 static void set_property(mpv *m, const char *name, cJSON *value);
+static void set_spherical(kp_backend *b, bool on);
 
 static void clear_subs(mpv *m)
 {
@@ -262,9 +280,18 @@ static void add_subs(mpv *m)
                                                : cJSON_CreateString("no"));
 }
 
+static void apply_spherical(mpv *m);
+
 static void on_parsed(void *ud, const kp_event *ev)
 {
     mpv *m = ud;
+    if (ev->type == KP_EV_VO) {
+        m->vo_gpu = ev->flag;
+        if (m->spherical && !m->vo_gpu && ev->text)
+            kp_log_warn("mpv: 360 video needs the gpu output, this is %s", ev->text);
+        apply_spherical(m);
+        return; /* the window has no use for it */
+    }
     if (ev->type == KP_EV_LOADED) {
         m->loaded = true;
         add_subs(m);
@@ -427,6 +454,9 @@ static void mpv_free(kp_backend *b)
     clear_subs(m);
     if (m->subs)
         g_array_free(m->subs, TRUE);
+    if (m->shader_path)
+        unlink(m->shader_path);
+    g_free(m->shader_path);
     g_free(m->sock_path);
     g_free(m->program);
     g_free(m->extra);
@@ -502,6 +532,7 @@ static bool start(kp_backend *b, char **err)
     observe(m, OBS_TITLE, "media-title");
     observe(m, OBS_TRACKS, "track-list");
     observe(m, OBS_METADATA, "metadata");
+    observe(m, OBS_VO, "current-vo");
     m->connect_elapsed = 0;
     m->connect_timer = g_timeout_add(CONNECT_RETRY_MS, try_connect, m);
     return true;
@@ -551,6 +582,7 @@ static void load(kp_backend *b, const char *path, const kp_load_opts *lo)
         }
     }
     m->sub_choice = lo->sid;
+    set_spherical(b, lo->spherical);
     set_property(m, "pause", cJSON_CreateFalse());
     /* Named arguments: mpv 0.38 put an index before the options, so the
      * positional form means different things in different versions. */
@@ -665,6 +697,130 @@ static void overlay(kp_backend *b, const char *path, int x, int y, int w, int h,
     send_json((mpv *)b, cmd);
 }
 
+/* ---- 360° video ---------------------------------------------------------- */
+
+/* The equirectangular frame wrapped around the viewer, drawn by mpv's own
+ * GPU renderer: one fragment pass at the window's size, whatever the
+ * video's, and the hardware decoder's frames stay where they are. The
+ * hook is before the subtitles, so they (and the chat) stay flat over the
+ * view.
+ *
+ * Where the view looks is compiled into the shader as constants: mpv's
+ * tunable shader parameters only update live on newer mpv with gpu-next,
+ * and Kiplay runs on mpv 0.34 with the gpu output. So a new view is a new
+ * shader file, swapped in over the IPC; the caller throttles how often
+ * this happens while dragging. Each view gets
+ * a fresh file name, because mpv caches a compiled shader by its path. */
+static const char spherical_shader[] =
+    "//!HOOK MAINPRESUB\n"
+    "//!BIND HOOKED\n"
+    "//!DESC kiplay360 equirectangular 360 video\n"
+    "\n"
+    "#define KP_PI 3.141592653589793\n"
+    "\n"
+    "vec4 hook()\n"
+    "{\n"
+    "    float yaw = %s;\n"
+    "    float pitch = %s;\n"
+    "    float fov = %s;\n"
+    "    vec2 uv = HOOKED_pos * 2.0 - 1.0;\n"
+    "    float aspect = target_size.x / target_size.y;\n"
+    "    float t = tan(fov * 0.5);\n"
+    "    vec3 dir = normalize(vec3(uv.x * t, uv.y * t / aspect, 1.0));\n"
+    "    /* Pitch (positive up), then yaw (positive right). */\n"
+    "    float cp = cos(pitch), sp = sin(pitch);\n"
+    "    dir = vec3(dir.x, dir.y * cp - dir.z * sp, dir.y * sp + dir.z * cp);\n"
+    "    float cy = cos(yaw), sy = sin(yaw);\n"
+    "    dir = vec3(dir.x * cy + dir.z * sy, dir.y, -dir.x * sy + dir.z * cy);\n"
+    "    float lon = atan(dir.x, dir.z);\n"
+    "    float lat = asin(clamp(dir.y, -1.0, 1.0));\n"
+    "    vec2 coord = vec2(0.5 + lon / (2.0 * KP_PI), 0.5 + lat / KP_PI);\n"
+    "    return HOOKED_tex(coord);\n"
+    "}\n";
+
+static void change_list(mpv *m, const char *property, const char *op, const char *value)
+{
+    cJSON *cmd = command("change-list");
+    cJSON *a = args_of(cmd);
+    cJSON_AddItemToArray(a, cJSON_CreateString(property));
+    cJSON_AddItemToArray(a, cJSON_CreateString(op));
+    cJSON_AddItemToArray(a, cJSON_CreateString(value));
+    send_json(m, cmd);
+}
+
+/* Writes the shader for the current view to a fresh file next to the IPC
+ * socket; its path (g_free it), or NULL if it can't be written. */
+static char *shader_file(mpv *m)
+{
+    char name[64];
+    g_snprintf(name, sizeof name, "kiplay360-%d-%d.glsl", (int)getpid(), ++m->shader_serial);
+    char *path = g_build_filename(g_get_user_runtime_dir(), name, NULL);
+    /* Dots whatever the locale, as GLSL wants them. */
+    char y[G_ASCII_DTOSTR_BUF_SIZE], p[G_ASCII_DTOSTR_BUF_SIZE], f[G_ASCII_DTOSTR_BUF_SIZE];
+    char *text = g_strdup_printf(spherical_shader,
+                                 g_ascii_formatd(y, sizeof y, "%.6f", m->view_yaw),
+                                 g_ascii_formatd(p, sizeof p, "%.6f", m->view_pitch),
+                                 g_ascii_formatd(f, sizeof f, "%.6f", m->view_fov));
+    bool ok = kp_save_file(path, text, strlen(text), NULL) == 0;
+    g_free(text);
+    if (!ok) {
+        kp_log_warn("mpv: cannot write the 360 shader to %s", path);
+        g_free(path);
+        return NULL;
+    }
+    return path;
+}
+
+/* Puts the shader in or takes it out, as spherical and the output say:
+ * with another output (xv...) the video stays flat and letterboxed, as it
+ * was, instead of stretched by a keepaspect=no nothing compensates. */
+static void apply_spherical(mpv *m)
+{
+    bool on = m->spherical && m->vo_gpu;
+    if (on == m->shader_on)
+        return;
+    if (on) {
+        char *path = shader_file(m);
+        if (!path)
+            return;
+        /* The view fills the window: no letterbox bars of its own. */
+        set_property(m, "keepaspect", cJSON_CreateBool(false));
+        change_list(m, "glsl-shaders", "append", path);
+        m->shader_path = path;
+    } else {
+        change_list(m, "glsl-shaders", "remove", m->shader_path);
+        set_property(m, "keepaspect", cJSON_CreateBool(true));
+        unlink(m->shader_path);
+        g_clear_pointer(&m->shader_path, g_free);
+    }
+    m->shader_on = on;
+}
+
+static void set_spherical(kp_backend *b, bool on)
+{
+    mpv *m = (mpv *)b;
+    m->spherical = on;
+    apply_spherical(m);
+}
+
+static void set_view(kp_backend *b, double yaw, double pitch, double fov)
+{
+    mpv *m = (mpv *)b;
+    m->view_yaw = yaw;
+    m->view_pitch = pitch;
+    m->view_fov = fov;
+    if (!m->shader_on)
+        return; /* apply_spherical writes it when the shader goes in */
+    char *path = shader_file(m);
+    if (!path)
+        return;
+    change_list(m, "glsl-shaders", "append", path);
+    change_list(m, "glsl-shaders", "remove", m->shader_path);
+    unlink(m->shader_path);
+    g_free(m->shader_path);
+    m->shader_path = path;
+}
+
 static void set_margin_right(kp_backend *b, double ratio)
 {
     set_property((mpv *)b, "video-margin-ratio-right", cJSON_CreateNumber(ratio));
@@ -672,7 +828,7 @@ static void set_margin_right(kp_backend *b, double ratio)
 
 static const kp_backend_ops mpv_ops = {
     .name = "mpv",
-    .caps = KP_CAP_VIDEO | KP_CAP_TRACKS,
+    .caps = KP_CAP_VIDEO | KP_CAP_TRACKS | KP_CAP_SPHERICAL,
     .start = start,
     .running = running,
     .pid = pid,
@@ -687,6 +843,8 @@ static const kp_backend_ops mpv_ops = {
     .add_sub = add_sub,
     .set_delay = set_delay,
     .set_aspect = set_aspect,
+    .set_spherical = set_spherical,
+    .set_view = set_view,
     .show_text = show_text,
     .overlay = overlay,
     .set_margin_right = set_margin_right,
@@ -706,6 +864,7 @@ kp_backend *kp_backend_new_mpv(const kp_backend_opts *opts, kp_event_cb cb, void
     m->opts.program = m->program;
     m->opts.extra = m->extra;
     m->opts.device = NULL;
+    m->view_fov = 1.5707963267948966; /* until set_view says otherwise */
     m->cb = cb;
     m->ud = ud;
     m->io = kp_lineio_new("mpv", on_line, m);

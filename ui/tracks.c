@@ -30,9 +30,12 @@ static GArray *tracks;      /* track_item */
 static GtkWidget *track_menus[3]; /* submenu per kp_track_type */
 static GtkWidget *aspect_items[G_N_ELEMENTS(aspects)];
 static GtkWidget *mute_item;
+static GtkWidget *spherical_item, *reset_view_item;
 static GSList *engine_items; /* do nothing without KP_CAP_TRACKS: greyed */
 static bool updating;       /* menus being set from the state: no commands */
 static int last_sid;        /* to show the subtitles again after hiding them */
+
+static void on_spherical(GtkCheckMenuItem *it, gpointer data);
 
 static kp_backend *tracks_backend(kp_app *app)
 {
@@ -175,6 +178,13 @@ void kp_tracks_context_items(kp_app *app, GtkWidget *menu)
         gtk_widget_set_sensitive(top, tracks_backend(app) != NULL);
         gtk_menu_shell_append(GTK_MENU_SHELL(menu), top);
     }
+    GtkWidget *sph = gtk_check_menu_item_new_with_mnemonic(_("_360° video"));
+    gtk_check_menu_item_set_active(GTK_CHECK_MENU_ITEM(sph), app->playing.file.spherical);
+    g_signal_connect(sph, "toggled", G_CALLBACK(on_spherical), app);
+    gtk_widget_set_sensitive(sph, tracks_backend(app) && app->playing.has_video &&
+                                      (kp_backend_caps(app->playing.backend) &
+                                       KP_CAP_SPHERICAL));
+    gtk_menu_shell_append(GTK_MENU_SHELL(menu), sph);
     GtkWidget *dl = gtk_menu_item_new_with_mnemonic(_("_Download subtitles from YouTube..."));
     g_signal_connect_swapped(dl, "activate", G_CALLBACK(kp_subdl_start), app);
     gtk_widget_set_sensitive(dl, kp_subdl_possible(app));
@@ -208,6 +218,18 @@ void kp_tracks_refresh(kp_app *app)
     for (size_t i = 0; i < G_N_ELEMENTS(aspects); i++)
         if (aspect_items[i])
             gtk_widget_set_sensitive(aspect_items[i], can);
+    bool can360 = can && app->playing.has_video &&
+                  (kp_backend_caps(app->playing.backend) & KP_CAP_SPHERICAL);
+    if (spherical_item) {
+        bool was = updating;
+        updating = true;
+        gtk_check_menu_item_set_active(GTK_CHECK_MENU_ITEM(spherical_item),
+                                       app->playing.file.spherical);
+        updating = was;
+        gtk_widget_set_sensitive(spherical_item, can360);
+    }
+    if (reset_view_item)
+        gtk_widget_set_sensitive(reset_view_item, can360 && app->playing.file.spherical);
 }
 
 void kp_tracks_file_changed(kp_app *app)
@@ -320,6 +342,19 @@ void kp_tracks_cycle_aspect(kp_app *app)
     set_aspect(app, (now + 1) % G_N_ELEMENTS(aspects));
 }
 
+static void on_spherical(GtkCheckMenuItem *it, gpointer data)
+{
+    if (!updating)
+        kp_player_set_spherical(data, gtk_check_menu_item_get_active(it));
+}
+
+void kp_tracks_toggle_spherical(kp_app *app)
+{
+    if (tracks_backend(app) && app->playing.has_video &&
+        (kp_backend_caps(app->playing.backend) & KP_CAP_SPHERICAL))
+        kp_player_set_spherical(app, !app->playing.file.spherical);
+}
+
 /* ---- the menus ----------------------------------------------------------- */
 
 static void on_aspect(GtkCheckMenuItem *it, gpointer data)
@@ -403,6 +438,15 @@ void kp_tracks_menus(kp_app *app, GtkWidget *bar)
         aspect_items[i] = it;
     }
     item(m, _("_Next aspect ratio"), kp_tracks_cycle_aspect, app, "aspect");
+    separator(m);
+    spherical_item = gtk_check_menu_item_new_with_mnemonic(_("_360° video"));
+    g_signal_connect(spherical_item, "toggled", G_CALLBACK(on_spherical), app);
+    gtk_menu_shell_append(GTK_MENU_SHELL(m), spherical_item);
+    kp_shortcuts_attach(spherical_item, "toggle_360");
+    reset_view_item = gtk_menu_item_new_with_mnemonic(_("Reset 360° _view"));
+    g_signal_connect_swapped(reset_view_item, "activate",
+                             G_CALLBACK(kp_player_reset_view), app);
+    gtk_menu_shell_append(GTK_MENU_SHELL(m), reset_view_item);
     separator(m);
     GtkWidget *full = gtk_menu_item_new_with_mnemonic(_("_Fullscreen"));
     g_signal_connect_swapped(full, "activate", G_CALLBACK(fullscreen), app);

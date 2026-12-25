@@ -18,7 +18,7 @@
 bool kp_file_settings_empty(const kp_file_settings *fs)
 {
     return fs->position <= 0 && fs->aid < 0 && fs->sid < 0 && fs->audio_delay == 0 &&
-           fs->sub_delay == 0 && !fs->aspect[0];
+           fs->sub_delay == 0 && !fs->aspect[0] && !fs->spherical;
 }
 
 /* The file behind a location: a path, or a file:// URI (a "?N" subtune
@@ -101,6 +101,8 @@ bool kp_file_settings_load(const char *dir, const char *location, kp_file_settin
     fs->sub_delay = get_double(ini, "sub_delay");
     const char *aspect = kp_ini_get(ini, SECTION, "aspect");
     g_strlcpy(fs->aspect, aspect ? aspect : "", sizeof fs->aspect);
+    const char *spherical = kp_ini_get(ini, SECTION, "spherical");
+    fs->spherical = spherical && !strcmp(spherical, "1");
     kp_ini_free(ini);
     return true;
 }
@@ -146,6 +148,8 @@ int kp_file_settings_save(const char *dir, const char *location, const kp_file_s
     set_double(ini, "sub_delay", fs->sub_delay);
     if (fs->aspect[0])
         kp_ini_set(ini, SECTION, "aspect", fs->aspect);
+    if (fs->spherical)
+        kp_ini_set(ini, SECTION, "spherical", "1");
     ret = kp_ini_save(ini, path);
     if (ret < 0)
         kp_log_debug("file settings: %s: %s", path, g_strerror(errno));

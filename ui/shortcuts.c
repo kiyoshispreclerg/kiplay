@@ -97,6 +97,7 @@ static const action actions[] = {
     {"sub_delay_up", N_("Subtitle delay +100 ms"), "x", sub_later, false},
     {"sub_delay_down", N_("Subtitle delay -100 ms"), "z", sub_sooner, false},
     {"aspect", N_("Next aspect ratio"), "a", kp_tracks_cycle_aspect, false},
+    {"toggle_360", N_("360° video"), "3", kp_tracks_toggle_spherical, false},
     {"fullscreen", N_("Fullscreen"), "f,F11", fullscreen, false},
     {"compact", N_("Compact mode"), "<Control>c", compact, false},
     {"video_area", N_("Video area"), "<Control><Shift>v", video_area, false},

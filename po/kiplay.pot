@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: kiplay\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-09 12:37-0300\n"
+"POT-Creation-Date: 2026-12-25 16:19+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -79,226 +79,226 @@ msgstr ""
 msgid "error: "
 msgstr ""
 
-#: ui/window.c:154 ui/prefsdlg.c:240
+#: ui/window.c:157 ui/prefsdlg.c:240
 msgid "_Number"
 msgstr ""
 
-#: ui/window.c:154 ui/prefsdlg.c:240
+#: ui/window.c:157 ui/prefsdlg.c:240
 msgid "_Artist"
 msgstr ""
 
-#: ui/window.c:154 ui/prefsdlg.c:240
+#: ui/window.c:157 ui/prefsdlg.c:240
 msgid "Al_bum"
 msgstr ""
 
-#: ui/window.c:155 ui/prefsdlg.c:241
+#: ui/window.c:158 ui/prefsdlg.c:241
 msgid "_Length"
 msgstr ""
 
-#: ui/window.c:155 ui/prefsdlg.c:241
+#: ui/window.c:158 ui/prefsdlg.c:241
 msgid "_Path"
 msgstr ""
 
-#: ui/window.c:155 ui/jump.c:141 ui/prefsdlg.c:241
+#: ui/window.c:158 ui/jump.c:141 ui/prefsdlg.c:241
 msgid "_Queue"
 msgstr ""
 
-#: ui/window.c:193
+#: ui/window.c:196
 msgid ""
 "Light audio and video player for KiDesktop, with YouTube's styled captions "
 "and recorded live chat."
 msgstr ""
 
-#: ui/window.c:218 ui/download.c:171 ui/prefsdlg.c:483
+#: ui/window.c:225 ui/download.c:171 ui/prefsdlg.c:483
 #, c-format
 msgid "could not save the settings: %s"
 msgstr ""
 
-#: ui/window.c:232
+#: ui/window.c:239
 msgid "_File"
 msgstr ""
 
-#: ui/window.c:233
+#: ui/window.c:240
 msgid "_Add files..."
 msgstr ""
 
-#: ui/window.c:234
+#: ui/window.c:241
 msgid "Add _folder..."
 msgstr ""
 
-#: ui/window.c:236
+#: ui/window.c:243
 msgid "_Import playlist..."
 msgstr ""
 
-#: ui/window.c:237 ui/playlists.c:1275
+#: ui/window.c:244 ui/playlists.c:1275
 msgid "_Export playlist..."
 msgstr ""
 
-#: ui/window.c:239
+#: ui/window.c:246
 msgid "_Download..."
 msgstr ""
 
-#: ui/window.c:241 ui/window.c:337 ui/desktop.c:176
+#: ui/window.c:248 ui/window.c:344 ui/desktop.c:176
 msgid "_Quit"
 msgstr ""
 
-#: ui/window.c:243
+#: ui/window.c:250
 msgid "_Playlist"
 msgstr ""
 
-#: ui/window.c:244
+#: ui/window.c:251
 msgid "_New"
 msgstr ""
 
-#: ui/window.c:245 ui/playlists.c:1274
+#: ui/window.c:252 ui/playlists.c:1274
 msgid "_Properties..."
 msgstr ""
 
-#: ui/window.c:246 ui/download.c:201 ui/download.c:505
+#: ui/window.c:253 ui/download.c:201 ui/download.c:505
 msgid "_Close"
 msgstr ""
 
-#: ui/window.c:248
+#: ui/window.c:255
 msgid "_Jump to file..."
 msgstr ""
 
-#: ui/window.c:249
+#: ui/window.c:256
 msgid "_Search panel"
 msgstr ""
 
-#: ui/window.c:250 ui/playlists.c:970
+#: ui/window.c:257 ui/playlists.c:970
 msgid "_Queue / unqueue"
 msgstr ""
 
-#: ui/window.c:251 ui/playlists.c:975
+#: ui/window.c:258 ui/playlists.c:975
 msgid "Remove _selected"
 msgstr ""
 
-#: ui/window.c:253
+#: ui/window.c:260
 msgid "Play_back"
 msgstr ""
 
-#: ui/window.c:254 ui/window.c:321 ui/desktop.c:169
+#: ui/window.c:261 ui/window.c:328 ui/desktop.c:169
 msgid "_Play / Pause"
 msgstr ""
 
-#: ui/window.c:255 ui/window.c:322 ui/desktop.c:170
+#: ui/window.c:262 ui/window.c:329 ui/desktop.c:170
 msgid "_Stop"
 msgstr ""
 
-#: ui/window.c:256 ui/window.c:323 ui/desktop.c:171
+#: ui/window.c:263 ui/window.c:330 ui/desktop.c:171
 msgid "P_revious"
 msgstr ""
 
-#: ui/window.c:257 ui/window.c:324 ui/desktop.c:172
+#: ui/window.c:264 ui/window.c:331 ui/desktop.c:172
 msgid "_Next"
 msgstr ""
 
-#: ui/window.c:258
+#: ui/window.c:265
 msgid "Next _frame"
 msgstr ""
 
-#: ui/window.c:259
+#: ui/window.c:266
 msgid "Previous f_rame"
 msgstr ""
 
-#: ui/window.c:260
+#: ui/window.c:267
 msgid "Stop _after this track"
 msgstr ""
 
-#: ui/window.c:267
+#: ui/window.c:274
 msgid "_View"
 msgstr ""
 
-#: ui/window.c:268
+#: ui/window.c:275
 msgid "_Video area"
 msgstr ""
 
-#: ui/window.c:273 ui/window.c:330
+#: ui/window.c:280 ui/window.c:337
 msgid "C_ompact mode"
 msgstr ""
 
-#: ui/window.c:277
+#: ui/window.c:284
 msgid "_Playlists"
 msgstr ""
 
-#: ui/window.c:282
+#: ui/window.c:289
 msgid "_Chat"
 msgstr ""
 
-#: ui/window.c:288
+#: ui/window.c:295
 msgid "_VU meter"
 msgstr ""
 
-#: ui/window.c:289
+#: ui/window.c:296
 msgid "_Spectrum"
 msgstr ""
 
-#: ui/window.c:291
+#: ui/window.c:298
 msgid "Video _above the playlists"
 msgstr ""
 
-#: ui/window.c:292
+#: ui/window.c:299
 msgid "Video on the _left"
 msgstr ""
 
-#: ui/window.c:293
+#: ui/window.c:300
 msgid "Video on the _right"
 msgstr ""
 
-#: ui/window.c:297
+#: ui/window.c:304
 msgid "Controls at the _bottom"
 msgstr ""
 
-#: ui/window.c:298
+#: ui/window.c:305
 msgid "Controls at the _top"
 msgstr ""
 
-#: ui/window.c:302
+#: ui/window.c:309
 msgid "Playlist _columns"
 msgstr ""
 
-#: ui/window.c:308
+#: ui/window.c:315
 msgid "_Options"
 msgstr ""
 
-#: ui/window.c:309 ui/window.c:336
+#: ui/window.c:316 ui/window.c:343
 msgid "_Preferences..."
 msgstr ""
 
-#: ui/window.c:311
+#: ui/window.c:318
 msgid "_Help"
 msgstr ""
 
-#: ui/window.c:312
+#: ui/window.c:319
 msgid "_About"
 msgstr ""
 
-#: ui/window.c:328
+#: ui/window.c:335
 msgid "Leave _fullscreen"
 msgstr ""
 
-#: ui/window.c:328 ui/tracks.c:407
+#: ui/window.c:335 ui/tracks.c:455
 msgid "_Fullscreen"
 msgstr ""
 
-#: ui/window.c:330
+#: ui/window.c:337
 msgid "Leave c_ompact mode"
 msgstr ""
 
-#: ui/window.c:333
+#: ui/window.c:340
 msgid "Hide c_hat"
 msgstr ""
 
-#: ui/window.c:333
+#: ui/window.c:340
 msgid "Show c_hat"
 msgstr ""
 
-#: ui/window.c:504
+#: ui/window.c:579
 msgid "out of memory"
 msgstr ""
 
-#: ui/window.c:509
+#: ui/window.c:584
 msgid "cannot find the settings folder (is $HOME set?)"
 msgstr ""
 
@@ -356,11 +356,11 @@ msgid_plural "%s — reading tags (%zu files left)"
 msgstr[0] ""
 msgstr[1] ""
 
-#: ui/playlists.c:651 ui/shortcuts.c:106
+#: ui/playlists.c:651 ui/shortcuts.c:107
 msgid "Add folder"
 msgstr ""
 
-#: ui/playlists.c:651 ui/shortcuts.c:105
+#: ui/playlists.c:651 ui/shortcuts.c:106
 msgid "Add files"
 msgstr ""
 
@@ -402,7 +402,7 @@ msgstr ""
 msgid "Playlist %zu"
 msgstr ""
 
-#: ui/playlists.c:1442 ui/shortcuts.c:108
+#: ui/playlists.c:1442 ui/shortcuts.c:109
 msgid "Playlist properties"
 msgstr ""
 
@@ -467,7 +467,7 @@ msgstr ""
 msgid "Playlist 1"
 msgstr ""
 
-#: ui/playlists.c:1682 ui/shortcuts.c:107
+#: ui/playlists.c:1682 ui/shortcuts.c:108
 msgid "New playlist"
 msgstr ""
 
@@ -517,77 +517,85 @@ msgstr ""
 msgid "Volume"
 msgstr ""
 
-#: ui/player.c:427
+#: ui/player.c:272
+msgid "360° video on — drag to look around"
+msgstr ""
+
+#: ui/player.c:274
+msgid "360° video off"
+msgstr ""
+
+#: ui/player.c:534
 msgid "mpv was not found; playing video with MPlayer"
 msgstr ""
 
-#: ui/player.c:430
+#: ui/player.c:537
 msgid "mpv was not found: playing with MPlayer"
 msgstr ""
 
-#: ui/player.c:433
+#: ui/player.c:540
 msgid ""
 "The experience will not be the expected one: no tracks menu, no gapless, no "
 "chat over a fullscreen video, and some formats may not play. Install mpv for "
 "the full Kiplay."
 msgstr ""
 
-#: ui/player.c:479
+#: ui/player.c:586
 msgid "Cannot run the music engine (kiplay-audio)"
 msgstr ""
 
-#: ui/player.c:481
+#: ui/player.c:588
 msgid "Cannot run the player program (MPlayer)"
 msgstr ""
 
-#: ui/player.c:482
+#: ui/player.c:589
 msgid "Cannot run the player program (mpv)"
 msgstr ""
 
-#: ui/player.c:485
+#: ui/player.c:592
 msgid ""
 "Reinstall Kiplay, or play music through mpv with [playback] engine = mpv in "
 "kiplay.ini."
 msgstr ""
 
-#: ui/player.c:488
+#: ui/player.c:595
 msgid ""
 "Install MPlayer, or set its path in kiplay.ini ([mplayer] program = ...)."
 msgstr ""
 
-#: ui/player.c:489
+#: ui/player.c:596
 msgid "Install mpv, or set its path in kiplay.ini ([mpv] program = ...)."
 msgstr ""
 
-#: ui/player.c:518 ui/subdl.c:108
+#: ui/player.c:625 ui/subdl.c:108
 #, c-format
 msgid "cannot read the captions %s: %s"
 msgstr ""
 
-#: ui/player.c:600
+#: ui/player.c:710
 #, c-format
 msgid "Resuming at %s"
 msgstr ""
 
-#: ui/player.c:784
+#: ui/player.c:894
 msgid "Muted"
 msgstr ""
 
-#: ui/player.c:784
+#: ui/player.c:894
 msgid "Sound on"
 msgstr ""
 
-#: ui/player.c:886
+#: ui/player.c:996
 #, c-format
 msgid "Could not play %s"
 msgstr ""
 
-#: ui/player.c:975
+#: ui/player.c:1085
 #, c-format
 msgid "the player program stopped (%s)"
 msgstr ""
 
-#: ui/player.c:978
+#: ui/player.c:1088
 msgid "The player program keeps stopping; giving up for now."
 msgstr ""
 
@@ -598,7 +606,7 @@ msgid_plural "%zu files"
 msgstr[0] ""
 msgstr[1] ""
 
-#: ui/jump.c:139 ui/shortcuts.c:111
+#: ui/jump.c:139 ui/shortcuts.c:112
 msgid "Jump to file"
 msgstr ""
 
@@ -685,215 +693,227 @@ msgid "Next aspect ratio"
 msgstr ""
 
 #: ui/shortcuts.c:100
-msgid "Fullscreen"
+msgid "360° video"
 msgstr ""
 
 #: ui/shortcuts.c:101
-msgid "Compact mode"
+msgid "Fullscreen"
 msgstr ""
 
 #: ui/shortcuts.c:102
-msgid "Video area"
+msgid "Compact mode"
 msgstr ""
 
 #: ui/shortcuts.c:103
+msgid "Video area"
+msgstr ""
+
+#: ui/shortcuts.c:104
 msgid "Playlists"
 msgstr ""
 
-#: ui/shortcuts.c:104 ui/prefsdlg.c:359
+#: ui/shortcuts.c:105 ui/prefsdlg.c:359
 msgid "Chat"
 msgstr ""
 
-#: ui/shortcuts.c:109
+#: ui/shortcuts.c:110
 msgid "Close playlist"
 msgstr ""
 
-#: ui/shortcuts.c:110
+#: ui/shortcuts.c:111
 msgid "Search panel"
 msgstr ""
 
-#: ui/shortcuts.c:112
+#: ui/shortcuts.c:113
 msgid "Queue / unqueue"
 msgstr ""
 
-#: ui/shortcuts.c:113
+#: ui/shortcuts.c:114
 msgid "Remove selected"
 msgstr ""
 
-#: ui/shortcuts.c:114
+#: ui/shortcuts.c:115
 msgid "Cut selected"
 msgstr ""
 
-#: ui/shortcuts.c:115
+#: ui/shortcuts.c:116
 msgid "Copy selected"
 msgstr ""
 
-#: ui/shortcuts.c:116
+#: ui/shortcuts.c:117
 msgid "Paste"
 msgstr ""
 
-#: ui/shortcuts.c:117
+#: ui/shortcuts.c:118
 msgid "Move selection up"
 msgstr ""
 
-#: ui/shortcuts.c:118
+#: ui/shortcuts.c:119
 msgid "Move selection down"
 msgstr ""
 
-#: ui/shortcuts.c:119 ui/prefsdlg.c:493
+#: ui/shortcuts.c:120 ui/prefsdlg.c:493
 msgid "Preferences"
 msgstr ""
 
-#: ui/shortcuts.c:120
+#: ui/shortcuts.c:121
 msgid "Quit"
 msgstr ""
 
-#: ui/shortcuts.c:150
+#: ui/shortcuts.c:151
 #, c-format
 msgid "unknown key in [shortcuts]: %s"
 msgstr ""
 
-#: ui/shortcuts.c:341
+#: ui/shortcuts.c:342
 #, c-format
 msgid "%s was taken from \"%s\"."
 msgstr ""
 
-#: ui/shortcuts.c:417
+#: ui/shortcuts.c:418
 msgid ""
 "Click a key to change it; Backspace removes it. The media keys and Alt+1..9 "
 "(tabs) always work."
 msgstr ""
 
-#: ui/shortcuts.c:428
+#: ui/shortcuts.c:429
 msgid "Command"
 msgstr ""
 
-#: ui/shortcuts.c:431
+#: ui/shortcuts.c:432
 msgid "Key"
 msgstr ""
 
-#: ui/shortcuts.c:432
+#: ui/shortcuts.c:433
 msgid "Alternative"
 msgstr ""
 
-#: ui/shortcuts.c:445
+#: ui/shortcuts.c:446
 msgid "Restore _defaults"
 msgstr ""
 
-#: ui/tracks.c:56
+#: ui/tracks.c:59
 msgid "(YouTube style)"
 msgstr ""
 
-#: ui/tracks.c:57
+#: ui/tracks.c:60
 msgid "(file)"
 msgstr ""
 
-#: ui/tracks.c:136 ui/prefsdlg.c:325
+#: ui/tracks.c:139 ui/prefsdlg.c:325
 msgid "None"
 msgstr ""
 
-#: ui/tracks.c:146
+#: ui/tracks.c:149
 msgid "No tracks"
 msgstr ""
 
-#: ui/tracks.c:169
+#: ui/tracks.c:172
 msgid "_Audio track"
 msgstr ""
 
-#: ui/tracks.c:169 ui/tracks.c:424
+#: ui/tracks.c:172 ui/tracks.c:472
 msgid "_Subtitles"
 msgstr ""
 
-#: ui/tracks.c:178
+#: ui/tracks.c:181 ui/tracks.c:447
+msgid "_360° video"
+msgstr ""
+
+#: ui/tracks.c:188
 msgid "_Download subtitles from YouTube..."
 msgstr ""
 
-#: ui/tracks.c:256
+#: ui/tracks.c:278
 #, c-format
 msgid "Subtitles: %s"
 msgstr ""
 
-#: ui/tracks.c:256
+#: ui/tracks.c:278
 #, c-format
 msgid "Audio: %s"
 msgstr ""
 
-#: ui/tracks.c:257
+#: ui/tracks.c:279
 msgid "none"
 msgstr ""
 
-#: ui/tracks.c:269
+#: ui/tracks.c:291
 msgid "Subtitles hidden"
 msgstr ""
 
-#: ui/tracks.c:278
+#: ui/tracks.c:300
 msgid "Subtitles shown"
 msgstr ""
 
-#: ui/tracks.c:292
+#: ui/tracks.c:314
 #, c-format
 msgid "Subtitle delay: %d ms"
 msgstr ""
 
-#: ui/tracks.c:293
+#: ui/tracks.c:315
 #, c-format
 msgid "Audio delay: %d ms"
 msgstr ""
 
-#: ui/tracks.c:306
+#: ui/tracks.c:328
 #, c-format
 msgid "Aspect ratio: %s"
 msgstr ""
 
-#: ui/tracks.c:306
+#: ui/tracks.c:328
 msgid "auto"
 msgstr ""
 
-#: ui/tracks.c:389
+#: ui/tracks.c:429
 msgid "_Video"
 msgstr ""
 
-#: ui/tracks.c:390 ui/tracks.c:413 ui/tracks.c:425
+#: ui/tracks.c:430 ui/tracks.c:461 ui/tracks.c:473
 msgid "_Track"
 msgstr ""
 
-#: ui/tracks.c:391
+#: ui/tracks.c:431
 msgid "_Aspect ratio"
 msgstr ""
 
-#: ui/tracks.c:398
+#: ui/tracks.c:438
 msgid "_Auto"
 msgstr ""
 
-#: ui/tracks.c:405
+#: ui/tracks.c:445
 msgid "_Next aspect ratio"
 msgstr ""
 
-#: ui/tracks.c:412
+#: ui/tracks.c:451
+msgid "Reset 360° _view"
+msgstr ""
+
+#: ui/tracks.c:460
 msgid "_Audio"
 msgstr ""
 
-#: ui/tracks.c:415 ui/tracks.c:433
+#: ui/tracks.c:463 ui/tracks.c:481
 msgid "Delay +100 ms"
 msgstr ""
 
-#: ui/tracks.c:416 ui/tracks.c:434
+#: ui/tracks.c:464 ui/tracks.c:482
 msgid "Delay -100 ms"
 msgstr ""
 
-#: ui/tracks.c:417 ui/tracks.c:435
+#: ui/tracks.c:465 ui/tracks.c:483
 msgid "_No delay"
 msgstr ""
 
-#: ui/tracks.c:419
+#: ui/tracks.c:467
 msgid "_Mute"
 msgstr ""
 
-#: ui/tracks.c:426
+#: ui/tracks.c:474
 msgid "_Show / hide"
 msgstr ""
 
-#: ui/tracks.c:429
+#: ui/tracks.c:477
 msgid "_Download from YouTube..."
 msgstr ""
 
@@ -1634,7 +1654,7 @@ msgstr ""
 msgid "_Show window"
 msgstr ""
 
-#: ui/chatpanel.c:537
+#: ui/chatpanel.c:543
 #, c-format
 msgid "cannot read the chat %s: %s"
 msgstr ""

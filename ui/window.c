@@ -4,6 +4,7 @@
 #include <errno.h>
 #include <gdk/gdkkeysyms.h>
 #include <glib-unix.h>
+#include <math.h>
 #include <signal.h>
 #include <string.h>
 
@@ -411,22 +412,61 @@ static gboolean on_key(GtkWidget *widget, GdkEventKey *ev, gpointer data)
     }
 }
 
+/* Dragging on a 360° video looks around; a plain click still does what it
+ * did (double click: fullscreen), so the drag only starts past a few
+ * pixels. */
+static bool view_dragging, view_moved;
+static double view_last_x, view_last_y, view_press_x, view_press_y;
+
 static gboolean on_video_click(GtkWidget *w, GdkEventButton *ev, gpointer data)
 {
     (void)w;
     kp_app *app = data;
-    if (ev->type == GDK_2BUTTON_PRESS && ev->button == 1)
+    if (ev->type == GDK_2BUTTON_PRESS && ev->button == 1) {
+        view_dragging = false;
         toggle_fullscreen(app);
-    else if (ev->type == GDK_BUTTON_PRESS && ev->button == 2)
+    } else if (ev->type == GDK_BUTTON_PRESS && ev->button == 1) {
+        view_dragging = true;
+        view_moved = false;
+        view_last_x = view_press_x = ev->x;
+        view_last_y = view_press_y = ev->y;
+    } else if (ev->type == GDK_BUTTON_PRESS && ev->button == 2)
         kp_player_toggle_pause(app);
     else if (ev->type == GDK_BUTTON_PRESS && ev->button == 3)
         context_menu(app, ev);
     return TRUE;
 }
 
+static gboolean on_video_motion(GtkWidget *w, GdkEventMotion *ev, gpointer data)
+{
+    if (!view_dragging || !(ev->state & GDK_BUTTON1_MASK))
+        return FALSE;
+    if (!view_moved && fabs(ev->x - view_press_x) + fabs(ev->y - view_press_y) < 4)
+        return TRUE;
+    view_moved = true;
+    kp_player_drag_view(data, ev->x - view_last_x, ev->y - view_last_y,
+                        w->allocation.width);
+    view_last_x = ev->x;
+    view_last_y = ev->y;
+    return TRUE;
+}
+
+static gboolean on_video_release(GtkWidget *w, GdkEventButton *ev, gpointer data)
+{
+    (void)w;
+    (void)data;
+    if (ev->button == 1)
+        view_dragging = false;
+    return TRUE;
+}
+
 static gboolean on_video_scroll(GtkWidget *w, GdkEventScroll *ev, gpointer data)
 {
     (void)w;
+    /* The wheel is the volume, as always; Ctrl+wheel zooms a 360° view. */
+    if ((ev->state & GDK_CONTROL_MASK) &&
+        kp_player_zoom_view(data, ev->direction == GDK_SCROLL_UP ? 1 : -1))
+        return TRUE;
     kp_controls_change_volume(data, ev->direction == GDK_SCROLL_UP ? 5 : -5);
     return TRUE;
 }
@@ -583,8 +623,11 @@ int kp_window_run(const kp_window_opts *opts)
     gtk_widget_modify_bg(app->video, GTK_STATE_NORMAL, &black);
     gtk_widget_set_size_request(app->video, 160, 90);
     g_object_ref_sink(app->video);
-    gtk_widget_add_events(app->video, GDK_BUTTON_PRESS_MASK | GDK_SCROLL_MASK);
+    gtk_widget_add_events(app->video, GDK_BUTTON_PRESS_MASK | GDK_BUTTON_RELEASE_MASK |
+                                          GDK_POINTER_MOTION_MASK | GDK_SCROLL_MASK);
     g_signal_connect(app->video, "button-press-event", G_CALLBACK(on_video_click), app);
+    g_signal_connect(app->video, "button-release-event", G_CALLBACK(on_video_release), app);
+    g_signal_connect(app->video, "motion-notify-event", G_CALLBACK(on_video_motion), app);
     g_signal_connect(app->video, "scroll-event", G_CALLBACK(on_video_scroll), app);
 
     app->controls = kp_controls_new(app);

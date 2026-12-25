@@ -6,7 +6,8 @@
 
 /* What Kiplay remembers about one file, like SMPlayer's file_settings:
  * where it stopped, the audio and subtitle tracks and the delays chosen,
- * the aspect ratio. One small INI per file under
+ * the aspect ratio, whether it is a 360° (spherical) video. One small INI
+ * per file under
  * ~/.local/share/kiplay/files/<2 hex>/<sha1>.ini, the SHA-1 of the
  * location and the file's size: the same path with another file in it
  * (re-downloaded, re-encoded) starts fresh.
@@ -19,9 +20,10 @@ typedef struct {
     int aid, sid;                 /* chosen tracks; -1 = not chosen, sid 0 = none */
     double audio_delay, sub_delay; /* seconds */
     char aspect[16];              /* "16:9"...; "" = the file's own */
+    bool spherical;               /* 360° video: look around with the mouse */
 } kp_file_settings;
 
-#define KP_FILE_SETTINGS_INIT {0, -1, -1, 0, 0, ""}
+#define KP_FILE_SETTINGS_INIT {0, -1, -1, 0, 0, "", false}
 
 bool kp_file_settings_empty(const kp_file_settings *fs);
 

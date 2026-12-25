@@ -54,6 +54,7 @@ TEST(round_trip)
     fs.audio_delay = -0.1;
     fs.sub_delay = 0.3;
     g_strlcpy(fs.aspect, "16:9", sizeof fs.aspect);
+    fs.spherical = true;
     CHECK_INT_EQ(kp_file_settings_save(store, media, &fs), 0);
 
     kp_file_settings back;
@@ -64,6 +65,7 @@ TEST(round_trip)
     CHECK(fabs(back.audio_delay + 0.1) < 1e-6);
     CHECK(fabs(back.sub_delay - 0.3) < 1e-6);
     CHECK_STR_EQ(back.aspect, "16:9");
+    CHECK(back.spherical);
 
     /* Under <2 hex>/<sha1>.ini, with the location for whoever looks. */
     char *path = kp_file_settings_path(store, media);

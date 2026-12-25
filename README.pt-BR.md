@@ -83,6 +83,7 @@ playlist do Kiplay", esta também para pastas.
 | # , J, V | próxima faixa de áudio, próxima legenda, mostrar/esconder legenda |
 | Ctrl++ / Ctrl+−, X / Z | atraso do áudio, atraso da legenda (100 ms) |
 | A | próxima proporção (4:3, 16:9...) |
+| 3 | vídeo 360° liga/desliga (arrastar no vídeo olha em volta, Ctrl+roda dá zoom) |
 | Enter, duplo clique na lista | toca a faixa |
 | Duplo clique numa aba | toca a playlist da faixa onde estava |
 | Del | remove da playlist |
@@ -139,6 +140,14 @@ Opus, Vorbis) são cortados copiando os pacotes, então cada corte cai a uns
 25 ms do seu tempo; os sem perdas (FLAC, WAV, ALAC, WavPack) são cortados na
 amostra exata. O original nunca é alterado e um arquivo que já existe nunca é
 substituído. Vídeos, música de videogame e MIDI não podem ser separados.
+
+**Vídeo 360°:** Vídeo → Vídeo 360° (tecla `3`) enrola um vídeo
+equiretangular em volta de você: arrastar no vídeo olha em volta,
+Ctrl+roda dá zoom, Vídeo → Restaurar vista 360° volta para a frente. Quem
+desenha é o renderizador de GPU do mpv, então custa uma passada no tamanho
+da janela além de decodificar o vídeo em si. Precisa do mpv com a saída
+gpu/gpu-next (não o MPlayer, não `vo = xv`). A escolha fica lembrada para
+o arquivo, como a proporção.
 
 O Kiplay lembra de cada vídeo onde ele parou, as faixas de áudio e
 legenda escolhidas, os atrasos e a proporção (em

@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 #include <gdk/gdkx.h>
+#include <math.h>
 #include <string.h>
 
 #include "app.h"
@@ -187,13 +188,20 @@ static void load_file_settings(kp_app *app, const char *location)
         p->file = (kp_file_settings)KP_FILE_SETTINGS_INIT;
         p->file.position = pos;
     }
+    kp_player_reset_view(app);
 }
 
 /* How the playing entry opens: its remembered choices, from start. */
 static kp_load_opts load_opts(kp_app *app, double start)
 {
     const kp_file_settings *f = &app->playing.file;
-    return (kp_load_opts){start, f->aid, f->sid, f->audio_delay, f->sub_delay, f->aspect, NULL, 0};
+    return (kp_load_opts){.start = start,
+                          .aid = f->aid,
+                          .sid = f->sid,
+                          .audio_delay = f->audio_delay,
+                          .sub_delay = f->sub_delay,
+                          .aspect = f->aspect,
+                          .spherical = f->spherical};
 }
 
 /* Writes what is remembered of the playing entry before it goes;
@@ -223,6 +231,106 @@ static void save_file_settings(kp_app *app, bool finished)
     if (kp_file_settings_save(NULL, p->location, &fs) == 0)
         p->file_stored = !empty;
     kp_log_debug("file settings: %s at %.1f s", empty ? "forgotten" : "saved", fs.position);
+}
+
+/* ---- 360° video ---------------------------------------------------------- */
+
+#define VIEW_FOV_DEFAULT 1.5707963267948966 /* 90° across */
+#define VIEW_FOV_MIN 0.35                   /* ~20°: zoomed in */
+#define VIEW_FOV_MAX 2.4                    /* ~137°: wider gets silly */
+#define VIEW_SEND_MS 33                     /* drags send at most this often:
+                                               each send swaps the shader */
+
+static guint view_timer;
+static gint64 view_sent_us;
+
+void kp_player_reset_view(kp_app *app)
+{
+    app->playing.view_yaw = 0;
+    app->playing.view_pitch = 0;
+    app->playing.view_fov = VIEW_FOV_DEFAULT;
+    if (app->playing.file.spherical && app->playing.backend)
+        kp_backend_set_view(app->playing.backend, 0, 0, VIEW_FOV_DEFAULT);
+}
+
+static bool spherical_playing(kp_app *app)
+{
+    kp_playing *p = &app->playing;
+    return p->file.spherical && p->loaded && p->has_video && p->backend &&
+           (kp_backend_caps(p->backend) & KP_CAP_SPHERICAL);
+}
+
+void kp_player_set_spherical(kp_app *app, bool on)
+{
+    kp_playing *p = &app->playing;
+    if (!p->backend || !(kp_backend_caps(p->backend) & KP_CAP_SPHERICAL))
+        return;
+    p->file.spherical = on;
+    kp_backend_set_spherical(p->backend, on);
+    if (on) {
+        kp_player_reset_view(app);
+        kp_player_message(app, _("360° video on — drag to look around"));
+    } else {
+        kp_player_message(app, _("360° video off"));
+    }
+    kp_tracks_refresh(app);
+}
+
+/* The view, sent now or (while dragging) at most every VIEW_SEND_MS, with
+ * the last position always going out when the timer fires. */
+static gboolean send_view(gpointer data)
+{
+    kp_app *app = data;
+    view_timer = 0;
+    view_sent_us = g_get_monotonic_time();
+    if (app->playing.backend)
+        kp_backend_set_view(app->playing.backend, app->playing.view_yaw,
+                            app->playing.view_pitch, app->playing.view_fov);
+    return G_SOURCE_REMOVE;
+}
+
+static void view_changed(kp_app *app)
+{
+    gint64 now = g_get_monotonic_time();
+    if (now - view_sent_us >= VIEW_SEND_MS * 1000) {
+        if (view_timer) {
+            g_source_remove(view_timer);
+            view_timer = 0;
+        }
+        send_view(app);
+    } else if (!view_timer) {
+        view_timer = g_timeout_add(VIEW_SEND_MS, send_view, app);
+    }
+}
+
+bool kp_player_drag_view(kp_app *app, double dx, double dy, int width)
+{
+    if (!spherical_playing(app) || width <= 0)
+        return false;
+    kp_playing *p = &app->playing;
+    /* Grabbing the scene: it follows the mouse, so the camera turns the
+     * other way. One area-width of drag turns one field of view. */
+    double scale = p->view_fov / width;
+    p->view_yaw -= dx * scale;
+    p->view_pitch += dy * scale;
+    while (p->view_yaw > G_PI)
+        p->view_yaw -= 2 * G_PI;
+    while (p->view_yaw < -G_PI)
+        p->view_yaw += 2 * G_PI;
+    double limit = G_PI / 2 - 0.01; /* not quite the pole, where up flips */
+    p->view_pitch = CLAMP(p->view_pitch, -limit, limit);
+    view_changed(app);
+    return true;
+}
+
+bool kp_player_zoom_view(kp_app *app, double steps)
+{
+    if (!spherical_playing(app))
+        return false;
+    kp_playing *p = &app->playing;
+    p->view_fov = CLAMP(p->view_fov * exp(-steps * 0.12), VIEW_FOV_MIN, VIEW_FOV_MAX);
+    view_changed(app);
+    return true;
 }
 
 /* ---- what comes next ----------------------------------------------------- */
@@ -558,6 +666,9 @@ static bool start_playing(kp_app *app, const char *location, double at)
     kp_sub_file *subs = audio ? NULL : sidecar_subs(app, location, &lo.n_sub_files);
     lo.sub_files = subs;
     kp_backend_load(app->playing.backend, path, &lo);
+    if (lo.spherical)
+        kp_backend_set_view(app->playing.backend, app->playing.view_yaw,
+                            app->playing.view_pitch, app->playing.view_fov);
     free_subs(subs, lo.n_sub_files);
     app->playing.starting = true;
     g_free(path);
@@ -1021,8 +1132,10 @@ static void on_event(void *ud, const kp_event *ev)
         p->has_video = ev->flag;
         /* Between two files the track list is briefly empty: only a
          * loaded file decides, or the area would blink. */
-        if (p->loaded)
+        if (p->loaded) {
             kp_layout_update_video(app);
+            kp_tracks_refresh(app);
+        }
         break;
     case KP_EV_TITLE:
         /* The window shows mpv's idea (it follows stream titles too)... */
@@ -1051,6 +1164,7 @@ static void on_event(void *ud, const kp_event *ev)
         kp_tracks_update(app, ev->tracks, ev->n_tracks);
         break;
     case KP_EV_IDLE:
+    case KP_EV_VO: /* mpv.c keeps it; it never reaches here */
         break;
     case KP_EV_CRASHED:
         crashed(app, ev->text);
@@ -1149,6 +1263,10 @@ void kp_player_free(kp_app *app)
     if (app->playing.mpv_idle_timer) {
         g_source_remove(app->playing.mpv_idle_timer);
         app->playing.mpv_idle_timer = 0;
+    }
+    if (view_timer) {
+        g_source_remove(view_timer);
+        view_timer = 0;
     }
     kp_backend_free(app->playing.mpv);
     kp_backend_free(app->playing.audio);

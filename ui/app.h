@@ -83,6 +83,9 @@ typedef struct {
      * choices made in the Video/Audio/Subtitles menus land here and are
      * written when the file stops. */
     kp_file_settings file;
+    /* Where the 360° view looks (radians; file.spherical says it is on):
+     * yaw 0 = the front, pitch 0 = level, fov = horizontal field. */
+    double view_yaw, view_pitch, view_fov;
     bool file_local;           /* a local file: it can have settings */
     bool file_stored;          /* settings are on disk for it */
     char *mpv_signature;       /* kp_mpv_pref_signature when mpv started */
@@ -303,6 +306,16 @@ void kp_player_set_stop_after(kp_app *app, bool on);
 /* The playing entry's tags arrived: the window title follows. */
 void kp_player_info_changed(kp_app *app);
 void kp_player_toggle_mute(kp_app *app);
+/* 360° video for the playing file (remembered with it, like the aspect);
+ * turning it on starts the view at the front. */
+void kp_player_set_spherical(kp_app *app, bool on);
+/* The view back to the front, level, at the default field. */
+void kp_player_reset_view(kp_app *app);
+/* Dragging on the video: dx, dy pixels of mouse movement over an area
+ * width pixels wide. false when no 360° video is playing. */
+bool kp_player_drag_view(kp_app *app, double dx, double dy, int width);
+/* Ctrl+wheel on the video: steps > 0 zooms in. false as above. */
+bool kp_player_zoom_view(kp_app *app, double steps);
 /* A short message in the status line, and over the video when it shows. */
 void kp_player_message(kp_app *app, const char *text);
 /* The preferences changed: engines whose options changed start again
@@ -327,6 +340,7 @@ void kp_tracks_toggle_subs(kp_app *app);
 /* delta seconds later (0: no delay). */
 void kp_tracks_delay(kp_app *app, kp_track_type type, double delta);
 void kp_tracks_cycle_aspect(kp_app *app);
+void kp_tracks_toggle_spherical(kp_app *app);
 
 /* subdl.c: subtitles of a YouTube video (named "Title [ID].ext") fetched
  * with yt-dlp, which is set in Preferences > Advanced. */

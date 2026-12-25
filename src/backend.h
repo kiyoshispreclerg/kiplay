@@ -30,6 +30,7 @@ typedef enum {
     KP_EV_IDLE,     /* nothing loaded */
     KP_EV_CRASHED,  /* the process went away; text = why */
     KP_EV_TRACKS,   /* tracks/n_tracks = the file's tracks (KP_CAP_TRACKS) */
+    KP_EV_VO,       /* flag = the output can run shaders (360° video); text = its name */
 } kp_event_type;
 
 typedef enum {
@@ -64,6 +65,7 @@ enum {
     KP_CAP_VIDEO = 1 << 0,   /* draws video into opts.wid */
     KP_CAP_GAPLESS = 1 << 1, /* kp_backend_queue: the next file starts without a gap */
     KP_CAP_TRACKS = 1 << 2,  /* KP_EV_TRACKS, tracks, delays and aspect can be chosen */
+    KP_CAP_SPHERICAL = 1 << 3, /* 360° video: set_spherical and the view */
 };
 
 /* kiplay-audio's sound buffer, in ms ([playback] buffer; the engine's -b,
@@ -131,6 +133,7 @@ typedef struct {
     int aid, sid;                   /* track ids; -1 = the backend's choice, sid 0 = none */
     double audio_delay, sub_delay;  /* seconds */
     const char *aspect;             /* "16:9", "1.85"...; NULL or "" = the file's */
+    bool spherical;                 /* 360° video, looked around with the mouse */
     /* Subtitle files to load with it. When there are any, the backend's own
      * search for subtitles next to the file is off: the list is everything. */
     const kp_sub_file *sub_files;
@@ -163,6 +166,13 @@ void kp_backend_add_sub(kp_backend *b, const kp_sub_file *file, bool select);
 void kp_backend_set_delay(kp_backend *b, kp_track_type type, double seconds);
 /* "16:9", "4:3"...; NULL or "" = the file's own. */
 void kp_backend_set_aspect(kp_backend *b, const char *aspect);
+/* 360° video on or off (KP_CAP_SPHERICAL; no-op otherwise);
+ * kp_backend_set_view says where it looks. */
+void kp_backend_set_spherical(kp_backend *b, bool on);
+/* Where the 360° view looks: yaw and pitch in radians (yaw 0 = the front
+ * of the file, pitch 0 = level, positive up), fov the horizontal field of
+ * view in radians. */
+void kp_backend_set_view(kp_backend *b, double yaw, double pitch, double fov);
 /* A short message drawn over the video (fullscreen feedback), if it can. */
 void kp_backend_show_text(kp_backend *b, const char *text);
 
