@@ -214,6 +214,14 @@ kp_playlist *kp_playlists_visible(kp_app *app, int *id);
 void kp_playlists_focus(kp_app *app);
 /* Shows the tab with that id and selects the row, scrolled into view. */
 void kp_playlists_select(kp_app *app, int id, long index);
+/* The row context menu, acting on the visible playlist's selection (the
+ * search panel selects the row in its playlist first). ev NULL: the
+ * keyboard asked. */
+void kp_playlists_row_menu(kp_app *app, GdkEventButton *ev);
+/* A row's tooltip for a location: what that file is, or that it is not
+ * there. Shared by the playlists and the search results, so both say
+ * the same. False: nothing to show (a stream, or still reading). */
+bool kp_row_tooltip(kp_app *app, GtkWidget *view, const char *location, GtkTooltip *tooltip);
 /* The queue changed: redraw the numbers. */
 void kp_playlists_queue_changed(kp_app *app);
 void kp_playlists_remove_selected(kp_app *app);

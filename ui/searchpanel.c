@@ -189,6 +189,83 @@ static void on_activated(GtkTreeView *v, GtkTreePath *path, GtkTreeViewColumn *c
         play_row(p, m, &it);
 }
 
+/* The entry a result row stands for, or NULL. */
+static const kp_entry *row_entry(panel *p, GtkTreePath *path)
+{
+    GtkTreeModel *m = gtk_tree_view_get_model(GTK_TREE_VIEW(p->view));
+    GtkTreeIter it;
+    if (!m || !gtk_tree_model_get_iter(m, &it, path))
+        return NULL;
+    int id;
+    long index;
+    gtk_tree_model_get(m, &it, COL_ID, &id, COL_INDEX, &index, -1);
+    kp_playlist *pl = kp_playlists_get(p->app, id);
+    return pl && index >= 0 && (size_t)index < kp_playlist_count(pl)
+               ? kp_playlist_get(pl, (size_t)index)
+               : NULL;
+}
+
+/* The same tooltip as a playlist row (kp_row_tooltip). */
+static gboolean on_tooltip(GtkWidget *view, gint x, gint y, gboolean keyboard,
+                           GtkTooltip *tooltip, gpointer data)
+{
+    panel *p = data;
+    GtkTreePath *path = NULL;
+    if (keyboard) {
+        gtk_tree_view_get_cursor(GTK_TREE_VIEW(view), &path, NULL);
+    } else {
+        int bx, by;
+        gtk_tree_view_convert_widget_to_bin_window_coords(GTK_TREE_VIEW(view), x, y, &bx, &by);
+        gtk_tree_view_get_path_at_pos(GTK_TREE_VIEW(view), bx, by, &path, NULL, NULL, NULL);
+    }
+    if (!path)
+        return FALSE;
+    const kp_entry *e = row_entry(p, path);
+    gtk_tree_path_free(path);
+    return e && kp_row_tooltip(p->app, view, e->location, tooltip);
+}
+
+/* Right click (or the Menu key): the row is selected in its playlist --
+ * its tab comes to the front -- and the playlist row menu opens on it,
+ * the very same menu. */
+static void row_menu_at(panel *p, GtkTreePath *path, GdkEventButton *ev)
+{
+    GtkTreeModel *m = gtk_tree_view_get_model(GTK_TREE_VIEW(p->view));
+    GtkTreeIter it;
+    if (!m || !gtk_tree_model_get_iter(m, &it, path))
+        return;
+    int id;
+    long index;
+    gtk_tree_model_get(m, &it, COL_ID, &id, COL_INDEX, &index, -1);
+    gtk_tree_view_set_cursor(GTK_TREE_VIEW(p->view), path, NULL, FALSE);
+    kp_playlists_select(p->app, id, index);
+    kp_playlists_row_menu(p->app, ev);
+}
+
+static gboolean on_press(GtkWidget *view, GdkEventButton *ev, gpointer data)
+{
+    if (ev->type != GDK_BUTTON_PRESS || ev->button != 3)
+        return FALSE;
+    GtkTreePath *path;
+    if (!gtk_tree_view_get_path_at_pos(GTK_TREE_VIEW(view), (int)ev->x, (int)ev->y, &path,
+                                       NULL, NULL, NULL))
+        return FALSE;
+    row_menu_at(data, path, ev);
+    gtk_tree_path_free(path);
+    return TRUE;
+}
+
+static gboolean on_popup_menu(GtkWidget *view, gpointer data)
+{
+    GtkTreePath *path;
+    gtk_tree_view_get_cursor(GTK_TREE_VIEW(view), &path, NULL);
+    if (!path)
+        return FALSE;
+    row_menu_at(data, path, NULL);
+    gtk_tree_path_free(path);
+    return TRUE;
+}
+
 static gboolean on_entry_key(GtkWidget *w, GdkEventKey *ev, gpointer data)
 {
     (void)w;
@@ -270,6 +347,10 @@ static void open_panel(kp_app *app)
     g_signal_connect(p->entry, "changed", G_CALLBACK(on_changed), p);
     g_signal_connect(p->entry, "key-press-event", G_CALLBACK(on_entry_key), p);
     g_signal_connect(p->view, "row-activated", G_CALLBACK(on_activated), p);
+    gtk_widget_set_has_tooltip(p->view, TRUE);
+    g_signal_connect(p->view, "query-tooltip", G_CALLBACK(on_tooltip), p);
+    g_signal_connect(p->view, "button-press-event", G_CALLBACK(on_press), p);
+    g_signal_connect(p->view, "popup-menu", G_CALLBACK(on_popup_menu), p);
     filter(p);
     gtk_box_pack_start(GTK_BOX(app->side), p->box, FALSE, FALSE, 0);
     gtk_widget_show_all(p->box);

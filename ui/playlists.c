@@ -251,7 +251,27 @@ static void update_status_left(kp_app *app, page_t *pg)
     }
 }
 
-/* A row's tooltip: what that file is, or that it is not there. */
+/* A row's tooltip: what that file is, or that it is not there. The
+ * playlists and the search results share this, so both say the same. */
+bool kp_row_tooltip(kp_app *app, GtkWidget *view, const char *location, GtkTooltip *tooltip)
+{
+    if (!location || !is_local(location))
+        return false;
+    tip_view = view;
+    file_info_ask(app, &tip_file, location, true);
+    if (tip_file.missing) {
+        char *markup = g_markup_printf_escaped(
+            "<span foreground=\"#e01b24\">%s</span>", _("The file does not exist"));
+        gtk_tooltip_set_markup(tooltip, markup);
+        g_free(markup);
+        return true;
+    }
+    if (!tip_file.info)
+        return false; /* still reading: shown when the answer comes */
+    gtk_tooltip_set_text(tooltip, tip_file.info);
+    return true;
+}
+
 static gboolean on_row_tooltip(GtkWidget *view, gint x, gint y, gboolean keyboard,
                                GtkTooltip *tooltip, gpointer data)
 {
@@ -272,21 +292,7 @@ static gboolean on_row_tooltip(GtkWidget *view, gint x, gint y, gboolean keyboar
     long index = gtk_tree_path_get_indices(path)[0];
     gtk_tree_path_free(path);
     const kp_entry *e = kp_playlist_get(list_of(pg), (size_t)index);
-    if (!e || !is_local(e->location))
-        return FALSE;
-    tip_view = view;
-    file_info_ask(app, &tip_file, e->location, true);
-    if (tip_file.missing) {
-        char *markup = g_markup_printf_escaped(
-            "<span foreground=\"#e01b24\">%s</span>", _("The file does not exist"));
-        gtk_tooltip_set_markup(tooltip, markup);
-        g_free(markup);
-        return TRUE;
-    }
-    if (!tip_file.info)
-        return FALSE; /* still reading: shown when the answer comes */
-    gtk_tooltip_set_text(tooltip, tip_file.info);
-    return TRUE;
+    return e && kp_row_tooltip(app, view, e->location, tooltip);
 }
 
 void kp_playlists_update_status(kp_app *app)
@@ -1126,10 +1132,14 @@ static void row_menu_separator(GtkWidget *menu)
     gtk_menu_shell_append(GTK_MENU_SHELL(menu), gtk_separator_menu_item_new());
 }
 
-/* Right click on rows: acts on the selection (which first becomes the row
- * clicked, unless that one is already selected). */
-static void row_menu(kp_app *app, page_t *pg, GdkEventButton *ev)
+/* Right click on rows: acts on the visible playlist's selection (which
+ * first becomes the row clicked, unless that one is already selected).
+ * The search panel selects its row in its playlist and calls this too. */
+void kp_playlists_row_menu(kp_app *app, GdkEventButton *ev)
 {
+    page_t *pg = current_page(app);
+    if (!pg)
+        return;
     size_t n;
     size_t *rows = selected_rows(pg, &n);
     bool local = false;
@@ -1153,7 +1163,16 @@ static void row_menu(kp_app *app, page_t *pg, GdkEventButton *ev)
                   n == 1 && kp_split_possible(app));
     gtk_widget_show_all(m);
     g_signal_connect(m, "selection-done", G_CALLBACK(gtk_widget_destroy), NULL);
-    gtk_menu_popup(GTK_MENU(m), NULL, NULL, NULL, NULL, ev->button, ev->time);
+    gtk_menu_popup(GTK_MENU(m), NULL, NULL, NULL, NULL, ev ? ev->button : 0,
+                   ev ? ev->time : gtk_get_current_event_time());
+}
+
+/* The Menu key on a playlist row. */
+static gboolean on_popup_menu(GtkWidget *view, gpointer data)
+{
+    (void)view;
+    kp_playlists_row_menu(data, NULL);
+    return TRUE;
 }
 
 /* Moves the selection to before row "to" (count: the end). */
@@ -1211,7 +1230,7 @@ static gboolean on_press(GtkWidget *w, GdkEventButton *ev, gpointer data)
             gtk_tree_path_free(path);
         }
         gtk_widget_grab_focus(w);
-        row_menu(app, pg, ev);
+        kp_playlists_row_menu(app, ev);
         return TRUE;
     }
     if (ev->type != GDK_BUTTON_PRESS || ev->button != 1 ||
@@ -1372,6 +1391,7 @@ static void ensure_view(kp_app *app, page_t *pg)
     g_signal_connect_swapped(sel, "changed", G_CALLBACK(kp_playlists_update_status), app);
     gtk_widget_set_has_tooltip(view, TRUE);
     g_signal_connect(view, "query-tooltip", G_CALLBACK(on_row_tooltip), pg);
+    g_signal_connect(view, "popup-menu", G_CALLBACK(on_popup_menu), app);
 
     for (size_t c = 0; c < G_N_ELEMENTS(columns); c++) {
         GtkCellRenderer *r = gtk_cell_renderer_text_new();
