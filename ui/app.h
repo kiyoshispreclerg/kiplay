@@ -218,10 +218,11 @@ void kp_playlists_select(kp_app *app, int id, long index);
  * search panel selects the row in its playlist first). ev NULL: the
  * keyboard asked. */
 void kp_playlists_row_menu(kp_app *app, GdkEventButton *ev);
-/* A row's tooltip for a location: what that file is, or that it is not
- * there. Shared by the playlists and the search results, so both say
- * the same. False: nothing to show (a stream, or still reading). */
-bool kp_row_tooltip(kp_app *app, GtkWidget *view, const char *location, GtkTooltip *tooltip);
+/* A row's tooltip for an entry: its tags, its file name, and what the
+ * file is (or that it is not there). Shared by the playlists and the
+ * search results, so both say the same. False: nothing to show (a
+ * stream). */
+bool kp_row_tooltip(kp_app *app, GtkWidget *view, const kp_entry *e, GtkTooltip *tooltip);
 /* The queue changed: redraw the numbers. */
 void kp_playlists_queue_changed(kp_app *app);
 void kp_playlists_remove_selected(kp_app *app);

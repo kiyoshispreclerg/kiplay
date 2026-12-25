@@ -222,7 +222,7 @@ static gboolean on_tooltip(GtkWidget *view, gint x, gint y, gboolean keyboard,
         return FALSE;
     const kp_entry *e = row_entry(p, path);
     gtk_tree_path_free(path);
-    return e && kp_row_tooltip(p->app, view, e->location, tooltip);
+    return e && kp_row_tooltip(p->app, view, e, tooltip);
 }
 
 /* Right click (or the Menu key): the row is selected in its playlist --

@@ -164,6 +164,7 @@ void kp_playlists_save(kp_app *app)
  * thousands. info is what the tag reader said; NULL while it reads. */
 typedef struct {
     char *location, *info;
+    char *title, *artist, *album; /* the tooltip's, from the tag reader */
     bool missing;
 } file_info;
 static file_info status_file, tip_file;
@@ -202,6 +203,9 @@ static void file_info_ask(kp_app *app, file_info *fi, const char *location, bool
     g_free(fi->location);
     fi->location = g_strdup(location);
     g_clear_pointer(&fi->info, g_free);
+    g_clear_pointer(&fi->title, g_free);
+    g_clear_pointer(&fi->artist, g_free);
+    g_clear_pointer(&fi->album, g_free);
     fi->missing = location && is_local(location) && !location_exists(location);
     if (location && !fi->missing && app->tags && is_local(location))
         kp_tagreader_probe(app->tags, location, tooltip);
@@ -251,24 +255,83 @@ static void update_status_left(kp_app *app, page_t *pg)
     }
 }
 
-/* A row's tooltip: what that file is, or that it is not there. The
- * playlists and the search results share this, so both say the same. */
-bool kp_row_tooltip(kp_app *app, GtkWidget *view, const char *location, GtkTooltip *tooltip)
+/* The file name a location shows as: no folder, readable, a subtune's
+ * "?N" as " (N)". */
+static char *file_name_of(const char *location)
 {
-    if (!location || !is_local(location))
+    char *path = g_str_has_prefix(location, "file://")
+                     ? g_filename_from_uri(location, NULL, NULL)
+                     : g_strdup(location);
+    if (!path) { /* "file:///a/b.nsf?3": the query breaks the URI parse */
+        char *copy = g_strdup(location);
+        char *q = strrchr(copy, '?');
+        if (q)
+            *q = '\0';
+        path = g_filename_from_uri(copy, NULL, NULL);
+        g_free(copy);
+    }
+    if (!path)
+        path = g_strdup(location);
+    char *base = g_path_get_basename(path);
+    char *shown = g_filename_display_name(base);
+    g_free(base);
+    g_free(path);
+    const char *q = strrchr(location, '?');
+    if (q && q[1] && q[1 + strspn(q + 1, "0123456789")] == '\0') {
+        char *with = g_strdup_printf("%s (%s)", shown, q + 1);
+        g_free(shown);
+        shown = with;
+    }
+    return shown;
+}
+
+static void tip_line(GString *out, const char *text, bool bold, bool red)
+{
+    if (!text || !*text)
+        return;
+    if (out->len)
+        g_string_append_c(out, '\n');
+    char *escaped = g_markup_escape_text(text, -1);
+    if (bold)
+        g_string_append_printf(out, "<b>%s</b>", escaped);
+    else if (red)
+        g_string_append_printf(out, "<span foreground=\"#e01b24\">%s</span>", escaped);
+    else
+        g_string_append(out, escaped);
+    g_free(escaped);
+}
+
+/* A row's tooltip: the tags first (title, artist, album), then the file
+ * name and length, then what the file is -- or that it is not there.
+ * The playlists and the search results share this, so both say the
+ * same. What is known shows at once; the rest joins when the tag
+ * reader answers. */
+bool kp_row_tooltip(kp_app *app, GtkWidget *view, const kp_entry *e, GtkTooltip *tooltip)
+{
+    if (!e || !is_local(e->location))
         return false;
     tip_view = view;
-    file_info_ask(app, &tip_file, location, true);
-    if (tip_file.missing) {
-        char *markup = g_markup_printf_escaped(
-            "<span foreground=\"#e01b24\">%s</span>", _("The file does not exist"));
-        gtk_tooltip_set_markup(tooltip, markup);
-        g_free(markup);
-        return true;
+    file_info_ask(app, &tip_file, e->location, true);
+    GString *out = g_string_new("");
+    tip_line(out, e->title ? e->title : tip_file.title, true, false);
+    tip_line(out, e->artist ? e->artist : tip_file.artist, false, false);
+    tip_line(out, e->album ? e->album : tip_file.album, false, false);
+    char *name = file_name_of(e->location);
+    if (e->length_ms > 0) {
+        char dur[32];
+        kp_format_duration(dur, sizeof dur, e->length_ms);
+        char *with = g_strdup_printf("%s · %s", name, dur);
+        g_free(name);
+        name = with;
     }
-    if (!tip_file.info)
-        return false; /* still reading: shown when the answer comes */
-    gtk_tooltip_set_text(tooltip, tip_file.info);
+    tip_line(out, name, false, false);
+    g_free(name);
+    if (tip_file.missing)
+        tip_line(out, _("The file does not exist"), false, true);
+    else
+        tip_line(out, tip_file.info, false, false);
+    gtk_tooltip_set_markup(tooltip, out->str);
+    g_string_free(out, TRUE);
     return true;
 }
 
@@ -292,7 +355,7 @@ static gboolean on_row_tooltip(GtkWidget *view, gint x, gint y, gboolean keyboar
     long index = gtk_tree_path_get_indices(path)[0];
     gtk_tree_path_free(path);
     const kp_entry *e = kp_playlist_get(list_of(pg), (size_t)index);
-    return e && kp_row_tooltip(app, view, e->location, tooltip);
+    return e && kp_row_tooltip(app, view, e, tooltip);
 }
 
 void kp_playlists_update_status(kp_app *app)
@@ -401,6 +464,12 @@ static void on_tags(void *ud, int id, long index, const char *location, const kp
         if (tip_file.location && !strcmp(tip_file.location, location)) {
             g_free(tip_file.info);
             tip_file.info = g_strdup(tags->info);
+            g_free(tip_file.title);
+            tip_file.title = g_strdup(tags->title);
+            g_free(tip_file.artist);
+            tip_file.artist = g_strdup(tags->artist);
+            g_free(tip_file.album);
+            tip_file.album = g_strdup(tags->album);
             if (id == -2 && tip_view)
                 gtk_widget_trigger_tooltip_query(tip_view);
         }
@@ -1895,6 +1964,9 @@ void kp_playlists_free(kp_app *app)
     g_clear_pointer(&status_file.info, g_free);
     g_clear_pointer(&tip_file.location, g_free);
     g_clear_pointer(&tip_file.info, g_free);
+    g_clear_pointer(&tip_file.title, g_free);
+    g_clear_pointer(&tip_file.artist, g_free);
+    g_clear_pointer(&tip_file.album, g_free);
     if (status_timer) {
         g_source_remove(status_timer);
         status_timer = 0;

@@ -146,7 +146,7 @@ replaced. Videos, game music and MIDI can't be split.
 (`▶ MP3 · joint stereo · 44.1 kHz · 320 kbps`, `MP4 · H.264 1920×1080 ·
 23.976 fps · AAC stereo · 48 kHz · 192 kbps`, `MIDI · 16 tracks`),
 or the selected track when nothing plays; hovering a playlist row
-shows the same for that row in a tooltip, and a file that is not
+shows its tags, file name and the same in a tooltip, and a file that is not
 there says so in red. The playlist's track count and total time are
 on the right, with the selection's count and total after them when
 several rows are selected.

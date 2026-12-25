@@ -145,7 +145,7 @@ substituído. Vídeos, música de videogame e MIDI não podem ser separados.
 (`▶ MP3 · joint stereo · 44.1 kHz · 320 kbps`, `MP4 · H.264 1920×1080 ·
 23.976 fps · AAC stereo · 48 kHz · 192 kbps`, `MIDI · 16 tracks`),
 ou a selecionada quando nada toca; passar o mouse numa linha da
-playlist mostra o mesmo dela num tooltip, e arquivo que não existe
+playlist mostra as tags, o nome do arquivo e o mesmo dela num tooltip, e arquivo que não existe
 avisa em vermelho. O número de faixas e o tempo total da playlist
 ficam à direita, seguidos da contagem e do total da seleção quando
 várias linhas estão selecionadas.
