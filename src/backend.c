@@ -117,10 +117,10 @@ void kp_backend_set_aspect(kp_backend *b, const char *aspect)
         b->ops->set_aspect(b, aspect);
 }
 
-void kp_backend_set_spherical(kp_backend *b, bool on)
+void kp_backend_set_spherical(kp_backend *b, int mode)
 {
     if (b->ops->set_spherical)
-        b->ops->set_spherical(b, on);
+        b->ops->set_spherical(b, mode);
 }
 
 void kp_backend_set_view(kp_backend *b, double yaw, double pitch, double fov,

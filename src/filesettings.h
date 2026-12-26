@@ -20,10 +20,12 @@ typedef struct {
     int aid, sid;                 /* chosen tracks; -1 = not chosen, sid 0 = none */
     double audio_delay, sub_delay; /* seconds */
     char aspect[16];              /* "16:9"...; "" = the file's own */
-    bool spherical;               /* 360° video: look around with the mouse */
+    int spherical;                /* 360° video: 0 off, 1 equirectangular,
+                                   * 2 cubemap (YouTube mesh/EAC),
+                                   * 3 stereo cubemap */
 } kp_file_settings;
 
-#define KP_FILE_SETTINGS_INIT {0, -1, -1, 0, 0, "", false}
+#define KP_FILE_SETTINGS_INIT {0, -1, -1, 0, 0, "", 0}
 
 bool kp_file_settings_empty(const kp_file_settings *fs);
 

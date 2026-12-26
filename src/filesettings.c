@@ -102,7 +102,9 @@ bool kp_file_settings_load(const char *dir, const char *location, kp_file_settin
     const char *aspect = kp_ini_get(ini, SECTION, "aspect");
     g_strlcpy(fs->aspect, aspect ? aspect : "", sizeof fs->aspect);
     const char *spherical = kp_ini_get(ini, SECTION, "spherical");
-    fs->spherical = spherical && !strcmp(spherical, "1");
+    fs->spherical = spherical ? atoi(spherical) : 0;
+    if (fs->spherical < 0 || fs->spherical > 3)
+        fs->spherical = 0;
     kp_ini_free(ini);
     return true;
 }
@@ -148,8 +150,10 @@ int kp_file_settings_save(const char *dir, const char *location, const kp_file_s
     set_double(ini, "sub_delay", fs->sub_delay);
     if (fs->aspect[0])
         kp_ini_set(ini, SECTION, "aspect", fs->aspect);
-    if (fs->spherical)
-        kp_ini_set(ini, SECTION, "spherical", "1");
+    if (fs->spherical) {
+        char mode[2] = {(char)('0' + fs->spherical), '\0'};
+        kp_ini_set(ini, SECTION, "spherical", mode);
+    }
     ret = kp_ini_save(ini, path);
     if (ret < 0)
         kp_log_debug("file settings: %s: %s", path, g_strerror(errno));

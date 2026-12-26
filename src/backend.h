@@ -133,7 +133,7 @@ typedef struct {
     int aid, sid;                   /* track ids; -1 = the backend's choice, sid 0 = none */
     double audio_delay, sub_delay;  /* seconds */
     const char *aspect;             /* "16:9", "1.85"...; NULL or "" = the file's */
-    bool spherical;                 /* 360° video, looked around with the mouse */
+    int spherical;                  /* 360°: 0 off, 1 equirect, 2 cubemap */
     /* Subtitle files to load with it. When there are any, the backend's own
      * search for subtitles next to the file is off: the list is everything. */
     const kp_sub_file *sub_files;
@@ -168,7 +168,7 @@ void kp_backend_set_delay(kp_backend *b, kp_track_type type, double seconds);
 void kp_backend_set_aspect(kp_backend *b, const char *aspect);
 /* 360° video on or off (KP_CAP_SPHERICAL; no-op otherwise);
  * kp_backend_set_view says where it looks. */
-void kp_backend_set_spherical(kp_backend *b, bool on);
+void kp_backend_set_spherical(kp_backend *b, int mode);
 /* Where the 360° view looks: yaw and pitch in radians (yaw 0 = the front
  * of the file, pitch 0 = level, positive up), fov the horizontal field of
  * view in radians. */

@@ -1092,6 +1092,26 @@ msgstr ""
 msgid "360° _resolution:"
 msgstr ""
 
+#: ui/tracks.c
+msgid "360° _cubemap (YouTube mesh)"
+msgstr ""
+
+#: ui/tracks.c
+msgid "_Equi (default)"
+msgstr ""
+
+#: ui/tracks.c
+msgid "_Mesh/EAC"
+msgstr ""
+
+#: ui/tracks.c
+msgid "Mesh/EAC _stereo"
+msgstr ""
+
+#: ui/tracks.c
+msgid "360° cubemap _stereo (YouTube mesh)"
+msgstr ""
+
 #: ui/prefsdlg.c
 msgid ""
 "Lower renders the 360° view smaller and stretches it: less sharp, much "

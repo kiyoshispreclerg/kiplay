@@ -338,7 +338,7 @@ void kp_player_info_changed(kp_app *app);
 void kp_player_toggle_mute(kp_app *app);
 /* 360° video for the playing file (remembered with it, like the aspect);
  * turning it on starts the view at the front. */
-void kp_player_set_spherical(kp_app *app, bool on);
+void kp_player_set_spherical(kp_app *app, int mode);
 /* The view back to the front, level, at the default field. */
 void kp_player_reset_view(kp_app *app);
 /* Dragging on the video: dx, dy pixels of mouse movement over an area

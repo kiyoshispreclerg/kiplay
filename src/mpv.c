@@ -60,7 +60,8 @@ typedef struct {
     char *shader_path;
     int shader_serial;
     double view_yaw, view_pitch, view_fov, view_scale;
-    bool spherical, shader_on, vo_gpu;
+    int spherical; /* 0 off, 1 equirectangular, 2 cubemap (EAC) */
+    bool shader_on, vo_gpu;
 } mpv;
 
 static void emit(mpv *m, kp_event_type type, double value, bool flag, const char *text)
@@ -243,7 +244,9 @@ static void send_json(mpv *m, cJSON *cmd);
 static cJSON *command(const char *name);
 static cJSON *args_of(cJSON *cmd);
 static void set_property(mpv *m, const char *name, cJSON *value);
-static void set_spherical(kp_backend *b, bool on);
+static void set_spherical(kp_backend *b, int mode);
+static void set_view(kp_backend *b, double yaw, double pitch, double fov,
+                     double scale);
 
 static void clear_subs(mpv *m)
 {
@@ -735,13 +738,66 @@ static const char spherical_shader[] =
     "    vec3 dir = vec3(dot(vec3(%s, %s, %s), base),\n"
     "                    dot(vec3(%s, %s, %s), base),\n"
     "                    dot(vec3(%s, %s, %s), base));\n"
-    "    float lon = atan(dir.x, dir.z);\n"
-    "    float lat = atan(dir.y, length(dir.xz));\n"
-    "    vec2 coord = vec2(0.5 + lon * 0.15915494309189535,\n"
-    "                      0.5 + lat * 0.31830988618379067);\n"
+    "%s" /* where in the frame this direction lives, per projection */
     "    return HOOKED_tex(coord);\n"
     "}\n"
     "%s"; /* the upscale pass when scaled */
+
+static const char spherical_equi[] =
+    "    float lon = atan(dir.x, dir.z);\n"
+    "    float lat = atan(dir.y, length(dir.xz));\n"
+    "    vec2 coord = vec2(0.5 + lon * 0.15915494309189535,\n"
+    "                      0.5 + lat * 0.31830988618379067);\n";
+
+/* YouTube's mesh: an equi-angular cubemap, faces in a 3x2 grid --
+ * left, front, right upright over bottom, back, top turned a quarter
+ * turn. The dominant axis picks the face; within
+ * it, atan spreads the pixels evenly by angle -- atan spans only
+ * +-pi/4 across a face, so 2/pi (not the equirectangular 1/pi) is
+ * what maps it onto the whole cell. */
+static const char spherical_eac[] =
+    /* HOOKED_pos grows downwards, so dir.y points down the screen and
+     * up is -dir.y; negating dir.y itself would swap floor and ceiling
+     * and turn the back face upside down. */
+    "    vec3 a = abs(dir);\n"
+    "    vec2 cell; vec2 fuv;\n"
+    "    if (a.z >= a.x && a.z >= a.y) {\n"
+    "        if (dir.z > 0.0) { cell = vec2(1.0, 0.0); fuv = vec2(dir.x, dir.y) / a.z; }\n"
+    "        else { cell = vec2(1.0, 1.0); fuv = vec2(-dir.y, -dir.x) / a.z; }\n"
+    "    } else if (a.x >= a.y) {\n"
+    "        if (dir.x > 0.0) { cell = vec2(2.0, 0.0); fuv = vec2(-dir.z, dir.y) / a.x; }\n"
+    "        else { cell = vec2(0.0, 0.0); fuv = vec2(dir.z, dir.y) / a.x; }\n"
+    "    } else {\n"
+    "        if (dir.y < 0.0) { cell = vec2(2.0, 1.0); fuv = vec2(dir.z, -dir.x) / a.y; }\n"
+    "        else { cell = vec2(0.0, 1.0); fuv = vec2(-dir.z, -dir.x) / a.y; }\n"
+    "    }\n"
+    "    vec2 f = atan(fuv) * 0.63661977236758138 + 0.5;\n"
+    "    vec2 coord = vec2((cell.x + f.x) / 3.0, (cell.y + f.y) * 0.5);\n";
+
+/* Stereo mesh is the same grid transposed and mirrored, one eye per
+ * half of the frame; the left eye is shown. The eye picture's size is
+ * the frame turned: height wide, half the width tall. */
+static const char spherical_eac_stereo[] =
+    /* The stored eye is also rolled a quarter turn; rotate the view
+     * back upright. HOOKED_pos grows downwards, so dir.y points down
+     * the screen and up is -dir.y. */
+    "    dir.xz = -dir.xz;\n"
+    "    dir.xy = vec2(dir.y, -dir.x);\n"
+    "    vec3 a = abs(dir);\n"
+    "    vec2 cell; vec2 fuv;\n"
+    "    if (a.z >= a.x && a.z >= a.y) {\n"
+    "        if (dir.z > 0.0) { cell = vec2(1.0, 0.0); fuv = vec2(dir.x, dir.y) / a.z; }\n"
+    "        else { cell = vec2(1.0, 1.0); fuv = vec2(-dir.y, -dir.x) / a.z; }\n"
+    "    } else if (a.x >= a.y) {\n"
+    "        if (dir.x > 0.0) { cell = vec2(2.0, 0.0); fuv = vec2(-dir.z, dir.y) / a.x; }\n"
+    "        else { cell = vec2(0.0, 0.0); fuv = vec2(dir.z, dir.y) / a.x; }\n"
+    "    } else {\n"
+    "        if (dir.y < 0.0) { cell = vec2(2.0, 1.0); fuv = vec2(dir.z, -dir.x) / a.y; }\n"
+    "        else { cell = vec2(0.0, 1.0); fuv = vec2(-dir.z, -dir.x) / a.y; }\n"
+    "    }\n"
+    "    vec2 f = atan(fuv) * 0.63661977236758138 + 0.5;\n"
+    "    vec2 eye = vec2((cell.x + f.x) / 3.0, (cell.y + f.y) * 0.5);\n"
+    "    vec2 coord = vec2((1.0 - eye.y) * 0.5, eye.x);\n";
 
 static const char spherical_upscale[] =
     "\n"
@@ -799,7 +855,11 @@ static char *shader_file(mpv *m)
     }
     char *text = g_strdup_printf(spherical_shader, save, v[0], v[1],
                                  v[2], v[3], v[4], v[5], v[6], v[7],
-                                 v[8], v[9], v[10], upscale);
+                                 v[8], v[9], v[10],
+                                 m->spherical == 2 ? spherical_eac
+                                 : m->spherical == 3 ? spherical_eac_stereo
+                                                     : spherical_equi,
+                                 upscale);
     bool ok = kp_save_file(path, text, strlen(text), NULL) == 0;
     g_free(text);
     if (!ok) {
@@ -835,11 +895,15 @@ static void apply_spherical(mpv *m)
     m->shader_on = on;
 }
 
-static void set_spherical(kp_backend *b, bool on)
+static void set_spherical(kp_backend *b, int mode)
 {
     mpv *m = (mpv *)b;
-    m->spherical = on;
+    bool was_on = m->shader_on;
+    m->spherical = mode;
     apply_spherical(m);
+    if (was_on && m->shader_on)
+        /* Projection changed under a live shader: swap in a new one. */
+        set_view(b, m->view_yaw, m->view_pitch, m->view_fov, m->view_scale);
 }
 
 static void set_view(kp_backend *b, double yaw, double pitch, double fov,

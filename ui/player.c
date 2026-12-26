@@ -285,14 +285,14 @@ static bool spherical_playing(kp_app *app)
            (kp_backend_caps(p->backend) & KP_CAP_SPHERICAL);
 }
 
-void kp_player_set_spherical(kp_app *app, bool on)
+void kp_player_set_spherical(kp_app *app, int mode)
 {
     kp_playing *p = &app->playing;
     if (!p->backend || !(kp_backend_caps(p->backend) & KP_CAP_SPHERICAL))
         return;
-    p->file.spherical = on;
-    kp_backend_set_spherical(p->backend, on);
-    if (on) {
+    p->file.spherical = mode;
+    kp_backend_set_spherical(p->backend, mode);
+    if (mode) {
         kp_player_reset_view(app);
         kp_player_message(app, _("360° video on — drag to look around"));
     } else {

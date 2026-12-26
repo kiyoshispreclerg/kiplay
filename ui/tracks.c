@@ -30,7 +30,9 @@ static GArray *tracks;      /* track_item */
 static GtkWidget *track_menus[3]; /* submenu per kp_track_type */
 static GtkWidget *aspect_items[G_N_ELEMENTS(aspects)];
 static GtkWidget *mute_item;
-static GtkWidget *spherical_item, *reset_view_item, *fullscreen_item;
+static GtkWidget *spherical_item, *cubemap_item, *stereo_item,
+    *reset_view_item,
+    *fullscreen_item;
 static GSList *engine_items; /* do nothing without KP_CAP_TRACKS: greyed */
 static bool updating;       /* menus being set from the state: no commands */
 static int last_sid;        /* to show the subtitles again after hiding them */
@@ -178,12 +180,28 @@ void kp_tracks_context_items(kp_app *app, GtkWidget *menu)
         gtk_widget_set_sensitive(top, tracks_backend(app) != NULL);
         gtk_menu_shell_append(GTK_MENU_SHELL(menu), top);
     }
-    GtkWidget *sph = gtk_check_menu_item_new_with_mnemonic(_("_360° video"));
-    gtk_check_menu_item_set_active(GTK_CHECK_MENU_ITEM(sph), app->playing.file.spherical);
-    g_signal_connect(sph, "toggled", G_CALLBACK(on_spherical), app);
-    gtk_widget_set_sensitive(sph, tracks_backend(app) && app->playing.has_video &&
-                                      (kp_backend_caps(app->playing.backend) &
-                                       KP_CAP_SPHERICAL));
+    bool can360 = tracks_backend(app) && app->playing.has_video &&
+                  (kp_backend_caps(app->playing.backend) & KP_CAP_SPHERICAL);
+    GtkWidget *sph = gtk_menu_item_new_with_mnemonic(_("_360° video"));
+    GtkWidget *sph_sub = gtk_menu_new();
+    static const struct {
+        int mode;
+        const char *label;
+    } modes[] = {{1, N_("_Equi (default)")},
+                 {2, N_("_Mesh/EAC")},
+                 {3, N_("Mesh/EAC _stereo")}};
+    for (size_t i = 0; i < G_N_ELEMENTS(modes); i++) {
+        GtkWidget *it = gtk_check_menu_item_new_with_mnemonic(_(modes[i].label));
+        gtk_check_menu_item_set_active(GTK_CHECK_MENU_ITEM(it),
+                                       app->playing.file.spherical ==
+                                           modes[i].mode);
+        g_object_set_data(G_OBJECT(it), "kp-spherical-mode",
+                          GINT_TO_POINTER(modes[i].mode));
+        g_signal_connect(it, "toggled", G_CALLBACK(on_spherical), app);
+        gtk_menu_shell_append(GTK_MENU_SHELL(sph_sub), it);
+    }
+    gtk_menu_item_set_submenu(GTK_MENU_ITEM(sph), sph_sub);
+    gtk_widget_set_sensitive(sph, can360);
     gtk_menu_shell_append(GTK_MENU_SHELL(menu), sph);
     GtkWidget *dl = gtk_menu_item_new_with_mnemonic(_("_Download subtitles from YouTube..."));
     g_signal_connect_swapped(dl, "activate", G_CALLBACK(kp_subdl_start), app);
@@ -224,9 +242,15 @@ void kp_tracks_refresh(kp_app *app)
         bool was = updating;
         updating = true;
         gtk_check_menu_item_set_active(GTK_CHECK_MENU_ITEM(spherical_item),
-                                       app->playing.file.spherical);
+                                       app->playing.file.spherical == 1);
+        gtk_check_menu_item_set_active(GTK_CHECK_MENU_ITEM(cubemap_item),
+                                       app->playing.file.spherical == 2);
+        gtk_check_menu_item_set_active(GTK_CHECK_MENU_ITEM(stereo_item),
+                                       app->playing.file.spherical == 3);
         updating = was;
         gtk_widget_set_sensitive(spherical_item, can360);
+        gtk_widget_set_sensitive(cubemap_item, can360);
+        gtk_widget_set_sensitive(stereo_item, can360);
     }
     if (reset_view_item)
         gtk_widget_set_sensitive(reset_view_item, can360 && app->playing.file.spherical);
@@ -344,17 +368,28 @@ void kp_tracks_cycle_aspect(kp_app *app)
     set_aspect(app, (now + 1) % G_N_ELEMENTS(aspects));
 }
 
+static int last_spherical_mode = 1; /* what key 3 turns back on */
+
 static void on_spherical(GtkCheckMenuItem *it, gpointer data)
 {
-    if (!updating)
-        kp_player_set_spherical(data, gtk_check_menu_item_get_active(it));
+    if (updating)
+        return;
+    int mode = GPOINTER_TO_INT(g_object_get_data(G_OBJECT(it),
+                                                "kp-spherical-mode"));
+    if (gtk_check_menu_item_get_active(it)) {
+        last_spherical_mode = mode;
+        kp_player_set_spherical(data, mode);
+    } else
+        kp_player_set_spherical(data, 0);
 }
 
 void kp_tracks_toggle_spherical(kp_app *app)
 {
     if (tracks_backend(app) && app->playing.has_video &&
         (kp_backend_caps(app->playing.backend) & KP_CAP_SPHERICAL))
-        kp_player_set_spherical(app, !app->playing.file.spherical);
+        kp_player_set_spherical(app, app->playing.file.spherical
+                                         ? 0
+                                         : last_spherical_mode);
 }
 
 /* ---- the menus ----------------------------------------------------------- */
@@ -442,9 +477,23 @@ void kp_tracks_menus(kp_app *app, GtkWidget *bar)
     item(m, _("_Next aspect ratio"), kp_tracks_cycle_aspect, app, "aspect");
     separator(m);
     spherical_item = gtk_check_menu_item_new_with_mnemonic(_("_360° video"));
+    g_object_set_data(G_OBJECT(spherical_item), "kp-spherical-mode",
+                      GINT_TO_POINTER(1));
     g_signal_connect(spherical_item, "toggled", G_CALLBACK(on_spherical), app);
     gtk_menu_shell_append(GTK_MENU_SHELL(m), spherical_item);
     kp_shortcuts_attach(spherical_item, "toggle_360");
+    cubemap_item =
+        gtk_check_menu_item_new_with_mnemonic(_("360° _cubemap (YouTube mesh)"));
+    g_object_set_data(G_OBJECT(cubemap_item), "kp-spherical-mode",
+                      GINT_TO_POINTER(2));
+    g_signal_connect(cubemap_item, "toggled", G_CALLBACK(on_spherical), app);
+    gtk_menu_shell_append(GTK_MENU_SHELL(m), cubemap_item);
+    stereo_item = gtk_check_menu_item_new_with_mnemonic(
+        _("360° cubemap _stereo (YouTube mesh)"));
+    g_object_set_data(G_OBJECT(stereo_item), "kp-spherical-mode",
+                      GINT_TO_POINTER(3));
+    g_signal_connect(stereo_item, "toggled", G_CALLBACK(on_spherical), app);
+    gtk_menu_shell_append(GTK_MENU_SHELL(m), stereo_item);
     reset_view_item = gtk_menu_item_new_with_mnemonic(_("Reset 360° _view"));
     g_signal_connect_swapped(reset_view_item, "activate",
                              G_CALLBACK(kp_player_reset_view), app);
