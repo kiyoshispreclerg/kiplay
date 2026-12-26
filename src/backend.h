@@ -172,7 +172,8 @@ void kp_backend_set_spherical(kp_backend *b, bool on);
 /* Where the 360° view looks: yaw and pitch in radians (yaw 0 = the front
  * of the file, pitch 0 = level, positive up), fov the horizontal field of
  * view in radians. */
-void kp_backend_set_view(kp_backend *b, double yaw, double pitch, double fov);
+void kp_backend_set_view(kp_backend *b, double yaw, double pitch, double fov,
+                         double scale);
 /* A short message drawn over the video (fullscreen feedback), if it can. */
 void kp_backend_show_text(kp_backend *b, const char *text);
 

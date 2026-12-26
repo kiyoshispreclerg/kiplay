@@ -2,6 +2,7 @@
 #include <gio/gio.h>
 #include <gio/gunixsocketaddress.h>
 #include <locale.h>
+#include <math.h>
 #include <string.h>
 #include <unistd.h>
 
@@ -58,7 +59,7 @@ typedef struct {
      * (gpu/gpu-next; xv and friends don't). */
     char *shader_path;
     int shader_serial;
-    double view_yaw, view_pitch, view_fov;
+    double view_yaw, view_pitch, view_fov, view_scale;
     bool spherical, shader_on, vo_gpu;
 } mpv;
 
@@ -711,31 +712,47 @@ static void overlay(kp_backend *b, const char *path, int x, int y, int w, int h,
  * shader file, swapped in over the IPC; the caller throttles how often
  * this happens while dragging. Each view gets
  * a fresh file name, because mpv caches a compiled shader by its path. */
+/* The view as a rotation matrix and the tangent of half the field of
+ * view, worked out here so the fragment shader only multiplies: per
+ * pixel it is two atan and one texture fetch, nothing else. At less
+ * than full scale the expensive pass renders small into KP360VIEW and
+ * a plain upscale pass puts it on screen -- MAINPRESUB itself cannot
+ * be resized, a saved texture can. The upscale is bilinear, so a
+ * smaller scale trades sharpness for a quarter (at 50%) of the
+ * fragment work, which on a weak GPU is the difference between
+ * playing and lagging. */
 static const char spherical_shader[] =
     "//!HOOK MAINPRESUB\n"
     "//!BIND HOOKED\n"
+    "%s" /* SAVE/WIDTH/HEIGHT when scaled */
     "//!DESC kiplay360 equirectangular 360 video\n"
-    "\n"
-    "#define KP_PI 3.141592653589793\n"
     "\n"
     "vec4 hook()\n"
     "{\n"
-    "    float yaw = %s;\n"
-    "    float pitch = %s;\n"
-    "    float fov = %s;\n"
     "    vec2 uv = HOOKED_pos * 2.0 - 1.0;\n"
     "    float aspect = target_size.x / target_size.y;\n"
-    "    float t = tan(fov * 0.5);\n"
-    "    vec3 dir = normalize(vec3(uv.x * t, uv.y * t / aspect, 1.0));\n"
-    "    /* Pitch (positive up), then yaw (positive right). */\n"
-    "    float cp = cos(pitch), sp = sin(pitch);\n"
-    "    dir = vec3(dir.x, dir.y * cp - dir.z * sp, dir.y * sp + dir.z * cp);\n"
-    "    float cy = cos(yaw), sy = sin(yaw);\n"
-    "    dir = vec3(dir.x * cy + dir.z * sy, dir.y, -dir.x * sy + dir.z * cy);\n"
+    "    vec3 base = vec3(uv.x * %s, uv.y * %s / aspect, 1.0);\n"
+    "    vec3 dir = vec3(dot(vec3(%s, %s, %s), base),\n"
+    "                    dot(vec3(%s, %s, %s), base),\n"
+    "                    dot(vec3(%s, %s, %s), base));\n"
     "    float lon = atan(dir.x, dir.z);\n"
-    "    float lat = asin(clamp(dir.y, -1.0, 1.0));\n"
-    "    vec2 coord = vec2(0.5 + lon / (2.0 * KP_PI), 0.5 + lat / KP_PI);\n"
+    "    float lat = atan(dir.y, length(dir.xz));\n"
+    "    vec2 coord = vec2(0.5 + lon * 0.15915494309189535,\n"
+    "                      0.5 + lat * 0.31830988618379067);\n"
     "    return HOOKED_tex(coord);\n"
+    "}\n"
+    "%s"; /* the upscale pass when scaled */
+
+static const char spherical_upscale[] =
+    "\n"
+    "//!HOOK MAINPRESUB\n"
+    "//!BIND HOOKED\n"
+    "//!BIND KP360VIEW\n"
+    "//!DESC kiplay360 upscale\n"
+    "\n"
+    "vec4 hook()\n"
+    "{\n"
+    "    return KP360VIEW_tex(HOOKED_pos);\n"
     "}\n";
 
 static void change_list(mpv *m, const char *property, const char *op, const char *value)
@@ -755,12 +772,34 @@ static char *shader_file(mpv *m)
     char name[64];
     g_snprintf(name, sizeof name, "kiplay360-%d-%d.glsl", (int)getpid(), ++m->shader_serial);
     char *path = g_build_filename(g_get_user_runtime_dir(), name, NULL);
-    /* Dots whatever the locale, as GLSL wants them. */
-    char y[G_ASCII_DTOSTR_BUF_SIZE], p[G_ASCII_DTOSTR_BUF_SIZE], f[G_ASCII_DTOSTR_BUF_SIZE];
-    char *text = g_strdup_printf(spherical_shader,
-                                 g_ascii_formatd(y, sizeof y, "%.6f", m->view_yaw),
-                                 g_ascii_formatd(p, sizeof p, "%.6f", m->view_pitch),
-                                 g_ascii_formatd(f, sizeof f, "%.6f", m->view_fov));
+    /* Pitch (positive up), then yaw (positive right), as one matrix:
+     * dir = Ry(yaw) * Rx(-pitch) * base, matching the old shader. */
+    double cy = cos(m->view_yaw), sy = sin(m->view_yaw);
+    double cp = cos(m->view_pitch), sp = sin(m->view_pitch);
+    double t = tan(m->view_fov * 0.5);
+    double r[9] = {cy, sy * sp, sy * cp,
+                   0, cp, -sp,
+                   -sy, cy * sp, cy * cp};
+    char num[12][G_ASCII_DTOSTR_BUF_SIZE];
+    const char *v[12];
+    v[0] = g_ascii_formatd(num[0], sizeof num[0], "%.6f", t);
+    v[1] = v[0];
+    for (int i = 0; i < 9; i++)
+        v[2 + i] = g_ascii_formatd(num[2 + i], sizeof num[2 + i], "%.6f", r[i]);
+    char save[128] = "";
+    const char *upscale = "";
+    if (m->view_scale < 0.999) {
+        char sc[G_ASCII_DTOSTR_BUF_SIZE];
+        g_snprintf(save, sizeof save,
+                   "//!SAVE KP360VIEW\n"
+                   "//!WIDTH OUTPUT.w %s *\n"
+                   "//!HEIGHT OUTPUT.h %s *\n",
+                   g_ascii_formatd(sc, sizeof sc, "%.3f", m->view_scale), sc);
+        upscale = spherical_upscale;
+    }
+    char *text = g_strdup_printf(spherical_shader, save, v[0], v[1],
+                                 v[2], v[3], v[4], v[5], v[6], v[7],
+                                 v[8], v[9], v[10], upscale);
     bool ok = kp_save_file(path, text, strlen(text), NULL) == 0;
     g_free(text);
     if (!ok) {
@@ -803,12 +842,14 @@ static void set_spherical(kp_backend *b, bool on)
     apply_spherical(m);
 }
 
-static void set_view(kp_backend *b, double yaw, double pitch, double fov)
+static void set_view(kp_backend *b, double yaw, double pitch, double fov,
+                     double scale)
 {
     mpv *m = (mpv *)b;
     m->view_yaw = yaw;
     m->view_pitch = pitch;
     m->view_fov = fov;
+    m->view_scale = scale > 0 && scale <= 1 ? scale : 1;
     if (!m->shader_on)
         return; /* apply_spherical writes it when the shader goes in */
     char *path = shader_file(m);
@@ -865,6 +906,7 @@ kp_backend *kp_backend_new_mpv(const kp_backend_opts *opts, kp_event_cb cb, void
     m->opts.extra = m->extra;
     m->opts.device = NULL;
     m->view_fov = 1.5707963267948966; /* until set_view says otherwise */
+    m->view_scale = 1;
     m->cb = cb;
     m->ud = ud;
     m->io = kp_lineio_new("mpv", on_line, m);

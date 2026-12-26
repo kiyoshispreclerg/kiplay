@@ -123,10 +123,11 @@ void kp_backend_set_spherical(kp_backend *b, bool on)
         b->ops->set_spherical(b, on);
 }
 
-void kp_backend_set_view(kp_backend *b, double yaw, double pitch, double fov)
+void kp_backend_set_view(kp_backend *b, double yaw, double pitch, double fov,
+                         double scale)
 {
     if (b->ops->set_view)
-        b->ops->set_view(b, yaw, pitch, fov);
+        b->ops->set_view(b, yaw, pitch, fov, scale);
 }
 
 void kp_backend_show_text(kp_backend *b, const char *text)

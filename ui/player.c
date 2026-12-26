@@ -260,6 +260,13 @@ static void view_chase_stop(void)
     }
 }
 
+static double view_scale(kp_app *app)
+{
+    int percent = kp_prefs_get_int(app->prefs, "video", "spherical_scale",
+                                   100, 25, 100);
+    return percent / 100.0;
+}
+
 void kp_player_reset_view(kp_app *app)
 {
     view_chase_stop();
@@ -267,7 +274,8 @@ void kp_player_reset_view(kp_app *app)
     app->playing.view_pitch = app->playing.view_target_pitch = 0;
     app->playing.view_fov = VIEW_FOV_DEFAULT;
     if (app->playing.file.spherical && app->playing.backend)
-        kp_backend_set_view(app->playing.backend, 0, 0, VIEW_FOV_DEFAULT);
+        kp_backend_set_view(app->playing.backend, 0, 0, VIEW_FOV_DEFAULT,
+                            view_scale(app));
 }
 
 static bool spherical_playing(kp_app *app)
@@ -302,7 +310,8 @@ static gboolean send_view(gpointer data)
     view_sent_us = g_get_monotonic_time();
     if (app->playing.backend)
         kp_backend_set_view(app->playing.backend, app->playing.view_yaw,
-                            app->playing.view_pitch, app->playing.view_fov);
+                            app->playing.view_pitch, app->playing.view_fov,
+                            view_scale(app));
     return G_SOURCE_REMOVE;
 }
 
@@ -729,7 +738,8 @@ static bool start_playing(kp_app *app, const char *location, double at)
     kp_backend_load(app->playing.backend, path, &lo);
     if (lo.spherical)
         kp_backend_set_view(app->playing.backend, app->playing.view_yaw,
-                            app->playing.view_pitch, app->playing.view_fov);
+                            app->playing.view_pitch, app->playing.view_fov,
+                            view_scale(app));
     free_subs(subs, lo.n_sub_files);
     app->playing.starting = true;
     g_free(path);

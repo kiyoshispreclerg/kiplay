@@ -1110,6 +1110,34 @@ msgstr "Cancelar _download"
 msgid "Heat bar in track _tooltips too"
 msgstr "Barra de calor também nos _tooltips das faixas"
 
+#: ui/prefsdlg.c
+msgid "Full (sharpest)"
+msgstr "Total (mais nítida)"
+
+#: ui/prefsdlg.c
+msgid "75%"
+msgstr "75%"
+
+#: ui/prefsdlg.c
+msgid "50% (much lighter)"
+msgstr "50% (bem mais leve)"
+
+#: ui/prefsdlg.c
+msgid "25% (lightest)"
+msgstr "25% (a mais leve)"
+
+#: ui/prefsdlg.c
+msgid "360° _resolution:"
+msgstr "_Resolução do 360°:"
+
+#: ui/prefsdlg.c
+msgid ""
+"Lower renders the 360° view smaller and stretches it: less sharp, much "
+"less work for the graphics card."
+msgstr ""
+"Menor desenha a vista 360° menor e estica: menos nítida, bem menos "
+"trabalho para a placa de vídeo."
+
 #: ui/download.c:319 ui/split.c:725
 msgid "Cancelled."
 msgstr "Cancelado."

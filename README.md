@@ -173,7 +173,9 @@ video around you: drag on the video to look around (the view chases the
 mouse smoothly; Preferences → Video can turn that off), Ctrl+wheel zooms,
 Video → Reset 360° view goes back to the front. It is drawn by mpv's GPU
 renderer, so it costs a pass at the window's size on top of decoding the
-video itself. It needs mpv with the gpu/gpu-next output (not MPlayer, not
+video itself; Preferences → Video → 360° resolution renders that pass
+smaller (50% is a quarter of the work) and stretches it, for weaker
+graphics cards. It needs mpv with the gpu/gpu-next output (not MPlayer, not
 `vo = xv`). The choice is remembered for the file, like the aspect ratio.
 
 Kiplay remembers, for each video, where it stopped, the audio and

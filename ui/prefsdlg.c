@@ -281,6 +281,14 @@ static void video_tab(dialog *d, GtkWidget *nb)
     t = section(p, _("360° video"));
     check(d, t, _("_Smooth dragging (the view chases the mouse)"), "video",
           "spherical_smooth", true);
+    static const char *const scales[] = {"100", "75", "50", "25", NULL};
+    static const char *const scale_labels[] = {
+        N_("Full (sharpest)"), N_("75%"), N_("50% (much lighter)"),
+        N_("25% (lightest)")};
+    choice(d, t, _("360° _resolution:"), "video", "spherical_scale", scales,
+           scale_labels, "100");
+    note(t, _("Lower renders the 360° view smaller and stretches it: "
+              "less sharp, much less work for the graphics card."));
     t = section(p, _("Output (MPlayer)"));
     GtkWidget *mvo = entry(d, t, _("Video o_utput:"), "mplayer", "vo", "");
     gtk_widget_set_tooltip_text(mvo, _("MPlayer's -vo, e.g. xv or x11; empty: MPlayer's own choice"));

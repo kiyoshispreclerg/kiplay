@@ -175,7 +175,9 @@ equiretangular em volta de você: arrastar no vídeo olha em volta (a vista
 persegue o mouse suavemente; dá pra desligar em Preferências → Vídeo),
 Ctrl+roda dá zoom, Vídeo → Restaurar vista 360° volta para a frente. Quem
 desenha é o renderizador de GPU do mpv, então custa uma passada no tamanho
-da janela além de decodificar o vídeo em si. Precisa do mpv com a saída
+da janela além de decodificar o vídeo em si; Preferências → Vídeo →
+resolução do 360° desenha essa passada menor (50% é um quarto do trabalho)
+e estica, para placas de vídeo mais fracas. Precisa do mpv com a saída
 gpu/gpu-next (não o MPlayer, não `vo = xv`). A escolha fica lembrada para
 o arquivo, como a proporção.
 

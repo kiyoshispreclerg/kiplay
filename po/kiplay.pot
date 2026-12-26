@@ -1072,6 +1072,32 @@ msgstr ""
 msgid "Heat bar in track _tooltips too"
 msgstr ""
 
+#: ui/prefsdlg.c
+msgid "Full (sharpest)"
+msgstr ""
+
+#: ui/prefsdlg.c
+msgid "75%"
+msgstr ""
+
+#: ui/prefsdlg.c
+msgid "50% (much lighter)"
+msgstr ""
+
+#: ui/prefsdlg.c
+msgid "25% (lightest)"
+msgstr ""
+
+#: ui/prefsdlg.c
+msgid "360° _resolution:"
+msgstr ""
+
+#: ui/prefsdlg.c
+msgid ""
+"Lower renders the 360° view smaller and stretches it: less sharp, much "
+"less work for the graphics card."
+msgstr ""
+
 #: ui/download.c:319 ui/split.c:725
 msgid "Cancelled."
 msgstr ""
