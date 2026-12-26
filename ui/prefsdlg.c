@@ -281,6 +281,11 @@ static void video_tab(dialog *d, GtkWidget *nb)
     t = section(p, _("360° video"));
     check(d, t, _("_Smooth dragging (the view chases the mouse)"), "video",
           "spherical_smooth", true);
+    GtkWidget *smooth_ms = spin(d, t, _("Smooth _delay (ms):"), "video",
+                                "spherical_smooth_ms", 35, 1, 1000);
+    gtk_spin_button_set_increments(GTK_SPIN_BUTTON(smooth_ms), 5, 50);
+    note(t, _("How slowly the view catches up with the mouse: higher "
+              "is smoother and laggier, lower is tighter."));
     static const char *const scales[] = {"100", "75", "50", "25", NULL};
     static const char *const scale_labels[] = {
         N_("Full (sharpest)"), N_("75%"), N_("50% (much lighter)"),

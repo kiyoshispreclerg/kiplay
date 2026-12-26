@@ -174,7 +174,8 @@ em cache.
 equiretangular em volta de você; Vídeo → cubemap 360° faz o mesmo com os
 downloads mesh do YouTube (cubemap equiangular), cujas faces não batem
 como equiretangular: arrastar no vídeo olha em volta (a vista
-persegue o mouse suavemente; dá pra desligar em Preferências → Vídeo),
+persegue o mouse suavemente; dá pra desligar e ajustar o atraso em
+Preferências → Vídeo),
 Ctrl+roda dá zoom, Vídeo → Restaurar vista 360° volta para a frente. Quem
 desenha é o renderizador de GPU do mpv, então custa uma passada no tamanho
 da janela além de decodificar o vídeo em si; Preferências → Vídeo →

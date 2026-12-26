@@ -245,8 +245,9 @@ static void save_file_settings(kp_app *app, bool finished)
  * clock as frames, so following the raw delta turns event jitter into
  * jitter in the turning speed. The mouse moves a target instead and
  * the view chases it with this time constant, so the picture's speed
- * is a function of the clock. [video] spherical_smooth turns it off. */
-#define VIEW_SMOOTH_MS 35.0
+ * is a function of the clock. [video] spherical_smooth turns it off;
+ * spherical_smooth_ms sets the time constant. */
+#define VIEW_SMOOTH_MS_DEFAULT 35
 #define VIEW_TICK_MS 16
 
 static guint view_timer, view_chase_timer;
@@ -338,7 +339,10 @@ static gboolean view_chase(gpointer data)
     view_chase_us = now;
     if (dt < 0)
         dt = 0;
-    double k = 1.0 - exp(-dt / VIEW_SMOOTH_MS);
+    double smooth_ms = kp_prefs_get_int(app->prefs, "video",
+                                        "spherical_smooth_ms",
+                                        VIEW_SMOOTH_MS_DEFAULT, 1, 1000);
+    double k = 1.0 - exp(-dt / smooth_ms);
     double dyaw = p->view_target_yaw - p->view_yaw;
     while (dyaw > G_PI)
         dyaw -= 2 * G_PI;

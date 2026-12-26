@@ -1071,6 +1071,14 @@ msgid "_Smooth dragging (the view chases the mouse)"
 msgstr "Arra_sto suave (a vista persegue o mouse)"
 
 #: ui/prefsdlg.c
+msgid "Smooth _delay (ms):"
+msgstr "Atraso do arrasto _suave (ms):"
+
+#: ui/prefsdlg.c
+msgid "How slowly the view catches up with the mouse: higher is smoother and laggier, lower is tighter."
+msgstr "Quão devagar a vista alcança o mouse: maior é mais suave e atrasado, menor é mais firme."
+
+#: ui/prefsdlg.c
 msgid "When opening a file, also add the _sequential files from its folder"
 msgstr "Ao abrir um arquivo, adicionar também os arquivos _sequenciais da pasta"
 

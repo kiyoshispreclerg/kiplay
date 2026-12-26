@@ -172,7 +172,8 @@ Each song is scanned once, lazily in the background, and cached.
 video around you; Video → 360° cubemap does the same for YouTube's mesh
 (equi-angular cubemap) downloads, whose faces do not line up as
 equirectangular: drag on the video to look around (the view chases the
-mouse smoothly; Preferences → Video can turn that off), Ctrl+wheel zooms,
+mouse smoothly; Preferences → Video can turn that off and set how
+slowly it catches up), Ctrl+wheel zooms,
 Video → Reset 360° view goes back to the front. It is drawn by mpv's GPU
 renderer, so it costs a pass at the window's size on top of decoding the
 video itself; Preferences → Video → 360° resolution renders that pass
