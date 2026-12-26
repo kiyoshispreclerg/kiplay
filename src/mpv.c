@@ -717,17 +717,18 @@ static void overlay(kp_backend *b, const char *path, int x, int y, int w, int h,
  * a fresh file name, because mpv caches a compiled shader by its path. */
 /* The view as a rotation matrix and the tangent of half the field of
  * view, worked out here so the fragment shader only multiplies: per
- * pixel it is two atan and one texture fetch, nothing else. At less
- * than full scale the expensive pass renders small into KP360VIEW and
- * a plain upscale pass puts it on screen -- MAINPRESUB itself cannot
- * be resized, a saved texture can. The upscale is bilinear, so a
- * smaller scale trades sharpness for a quarter (at 50%) of the
- * fragment work, which on a weak GPU is the difference between
- * playing and lagging. */
+ * pixel it is two atan and one texture fetch, nothing else. The
+ * expensive pass renders into KP360VIEW at the window's size times
+ * the chosen scale and a plain upscale pass puts it on screen --
+ * MAINPRESUB itself cannot be resized, a saved texture can, and at
+ * the video's native size a 4K mesh is millions of wasted pixels a
+ * frame. The upscale is bilinear, so a smaller scale trades
+ * sharpness for a quarter (at 50%) of the fragment work, which on a
+ * weak GPU is the difference between playing and lagging. */
 static const char spherical_shader[] =
     "//!HOOK MAINPRESUB\n"
     "//!BIND HOOKED\n"
-    "%s" /* SAVE/WIDTH/HEIGHT when scaled */
+    "%s" /* SAVE/WIDTH/HEIGHT: window size times the scale */
     "//!DESC kiplay360 equirectangular 360 video\n"
     "\n"
     "vec4 hook()\n"
@@ -842,17 +843,19 @@ static char *shader_file(mpv *m)
     v[1] = v[0];
     for (int i = 0; i < 9; i++)
         v[2 + i] = g_ascii_formatd(num[2 + i], sizeof num[2 + i], "%.6f", r[i]);
-    char save[128] = "";
-    const char *upscale = "";
-    if (m->view_scale < 0.999) {
-        char sc[G_ASCII_DTOSTR_BUF_SIZE];
-        g_snprintf(save, sizeof save,
-                   "//!SAVE KP360VIEW\n"
-                   "//!WIDTH OUTPUT.w %s *\n"
-                   "//!HEIGHT OUTPUT.h %s *\n",
-                   g_ascii_formatd(sc, sizeof sc, "%.3f", m->view_scale), sc);
-        upscale = spherical_upscale;
-    }
+    /* The expensive pass always renders at the window's size (times
+     * the chosen scale), never the video's: MAINPRESUB otherwise runs
+     * at the native size, and a 4K mesh video is 8M atan-and-fetch
+     * pixels a frame to fill a window a quarter of that. The upscale
+     * pass that puts it back is one plain fetch. */
+    char save[128];
+    char sc[G_ASCII_DTOSTR_BUF_SIZE];
+    g_snprintf(save, sizeof save,
+               "//!SAVE KP360VIEW\n"
+               "//!WIDTH OUTPUT.w %s *\n"
+               "//!HEIGHT OUTPUT.h %s *\n",
+               g_ascii_formatd(sc, sizeof sc, "%.3f", m->view_scale), sc);
+    const char *upscale = spherical_upscale;
     char *text = g_strdup_printf(spherical_shader, save, v[0], v[1],
                                  v[2], v[3], v[4], v[5], v[6], v[7],
                                  v[8], v[9], v[10],
