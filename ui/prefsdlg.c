@@ -190,6 +190,14 @@ static void on_tray_toggled(GtkToggleButton *b, gpointer data)
     gtk_widget_set_sensitive(d->close_to_tray, gtk_toggle_button_get_active(b));
 }
 
+static void on_heat_toggled(GtkToggleButton *b, gpointer data)
+{
+    (void)data;
+    bool on = gtk_toggle_button_get_active(b);
+    gtk_widget_set_sensitive(g_object_get_data(G_OBJECT(b), "kp-heat-tip"), on);
+    gtk_widget_set_sensitive(g_object_get_data(G_OBJECT(b), "kp-heat-cols"), on);
+}
+
 static void general_tab(dialog *d, GtkWidget *nb)
 {
     GtkWidget *p = page(nb, _("General"));
@@ -289,15 +297,25 @@ static void audio_tab(dialog *d, GtkWidget *nb)
     static const char *const engine_labels[] = {N_("kiplay-audio (light, gapless)"),
                                                 N_("mpv, like the videos")};
     choice(d, t, _("Play music _with:"), "playback", "engine", engines, engine_labels, "auto");
-    check(d, t, _("Show the music as a _heat bar instead of the seek bar"),
-          "playback", "heat_bar", false);
+    GtkWidget *heat = check(d, t,
+                            _("Show the music as a _heat bar instead of the "
+                              "seek bar"),
+                            "playback", "heat_bar", false);
     note(t, _("Loud parts in red. Each song is scanned once, in the "
               "background, and remembered."));
+    GtkWidget *heat_tip = check(d, t, _("Heat bar in track _tooltips too"),
+                                "playback", "heat_bar_tooltip", false);
     static const char *const columns[] = {"1", "2", "3", "4", NULL};
     static const char *const column_labels[] = {
         N_("Fine (1 px)"), N_("2 px"), N_("3 px"), N_("Coarse (4 px)")};
-    choice(d, t, _("Heat bar _columns:"), "playback", "heat_bar_column",
-           columns, column_labels, "1");
+    GtkWidget *heat_cols = choice(d, t, _("Heat bar _columns:"), "playback",
+                                  "heat_bar_column", columns, column_labels,
+                                  "1");
+    /* The tooltip and column choices only mean anything with the bar. */
+    g_object_set_data(G_OBJECT(heat), "kp-heat-tip", heat_tip);
+    g_object_set_data(G_OBJECT(heat), "kp-heat-cols", heat_cols);
+    g_signal_connect(heat, "toggled", G_CALLBACK(on_heat_toggled), NULL);
+    on_heat_toggled(GTK_TOGGLE_BUTTON(heat), NULL);
     GtkWidget *dev = entry(d, t, _("Output _device:"), "playback", "device", "default");
     gtk_widget_set_tooltip_text(dev, _("For kiplay-audio: default (PulseAudio or PipeWire; ALSA "
                                        "when there is no sound server) or an ALSA device: hw:1, "

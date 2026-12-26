@@ -5,17 +5,16 @@
 #include <string.h>
 #include <sys/stat.h>
 
-/* See peaks.h. One request at a time: the transport bar asks for the
- * playing track, and that is the only file ever scanned. */
+/* See peaks.h. Askers wait in a list; each scan is its own process. */
 
-static struct {
-    char *location; /* the file last asked for */
-    kp_peaks peaks;
-    bool ready;
+typedef struct {
+    char *location;
     kp_peaks_cb cb;
     void *data;
     guint timer; /* the lazy wait before scanning */
-} req;
+} asker;
+
+static GList *askers;
 
 static char *cache_path(const char *location)
 {
@@ -103,8 +102,11 @@ static bool parse_peaks(const char *text, kp_peaks *out)
 
 static void report(const char *location, const kp_peaks *peaks)
 {
-    if (req.cb && req.location && !strcmp(req.location, location))
-        req.cb(location, peaks, req.data);
+    for (GList *l = askers; l; l = l->next) {
+        asker *a = l->data;
+        if (!strcmp(a->location, location))
+            a->cb(location, peaks, a->data);
+    }
 }
 
 static void on_scan_done(GObject *src, GAsyncResult *res, gpointer data)
@@ -116,11 +118,7 @@ static void on_scan_done(GObject *src, GAsyncResult *res, gpointer data)
     kp_peaks peaks;
     if (parse_peaks(out, &peaks)) {
         cache_save(location, &peaks);
-        if (req.location && !strcmp(req.location, location)) {
-            req.peaks = peaks;
-            req.ready = true;
-            report(location, &req.peaks);
-        }
+        report(location, &peaks);
     } else
         report(location, NULL);
     g_free(out);
@@ -129,54 +127,70 @@ static void on_scan_done(GObject *src, GAsyncResult *res, gpointer data)
 
 static gboolean scan_now(gpointer data)
 {
-    (void)data;
-    req.timer = 0;
-    if (!req.location || req.ready)
+    asker *a = data;
+    a->timer = 0;
+    /* Someone else may have scanned it meanwhile. */
+    kp_peaks peaks;
+    if (cache_load(a->location, &peaks)) {
+        report(a->location, &peaks);
         return G_SOURCE_REMOVE;
+    }
     char *program = kp_engine_path();
     /* Low priority: the scan never competes with playback. */
     const char *argv[] = {"nice", "-n", "10", program, "--peaks",
-                          req.location, NULL};
+                          a->location, NULL};
     GSubprocess *proc =
         g_subprocess_newv(argv, G_SUBPROCESS_FLAGS_STDOUT_PIPE, NULL);
     if (!proc) { /* no nice around: plain, still its own process */
-        const char *plain[] = {program, "--peaks", req.location, NULL};
+        const char *plain[] = {program, "--peaks", a->location, NULL};
         proc = g_subprocess_newv(plain, G_SUBPROCESS_FLAGS_STDOUT_PIPE, NULL);
     }
     g_free(program);
     if (proc) {
         g_subprocess_communicate_utf8_async(proc, NULL, NULL, on_scan_done,
-                                            g_strdup(req.location));
+                                            g_strdup(a->location));
         g_object_unref(proc);
     } else
-        report(req.location, NULL);
+        report(a->location, NULL);
     return G_SOURCE_REMOVE;
 }
 
-void kp_peaks_request(const char *location, kp_peaks_cb cb, void *data)
+void kp_peaks_request(const char *location, int delay_ms, kp_peaks_cb cb,
+                      void *data)
 {
     if (!location || location[0] != '/') {
         if (cb)
             cb(location, NULL, data);
         return;
     }
-    bool same = req.location && !strcmp(req.location, location);
-    if (!same) {
-        g_free(req.location);
-        req.location = g_strdup(location);
-        req.ready = cache_load(location, &req.peaks);
+    asker *a = NULL;
+    for (GList *l = askers; l; l = l->next) {
+        asker *x = l->data;
+        if (x->cb == cb && x->data == data) {
+            a = x;
+            break;
+        }
     }
-    req.cb = cb;
-    req.data = data;
-    if (req.ready) {
-        report(location, &req.peaks);
+    if (!a) {
+        a = g_new0(asker, 1);
+        a->cb = cb;
+        a->data = data;
+        askers = g_list_prepend(askers, a);
+    }
+    if (a->timer) {
+        g_source_remove(a->timer);
+        a->timer = 0;
+    }
+    g_free(a->location);
+    a->location = g_strdup(location);
+    kp_peaks peaks;
+    if (cache_load(location, &peaks)) {
+        cb(location, &peaks, data);
         return;
     }
-    /* Lazy: only scan a file that is still being asked for after a
-     * moment, so skipping through tracks scans nothing. */
-    if (req.timer)
-        g_source_remove(req.timer);
-    req.timer = g_timeout_add(1500, scan_now, NULL);
+    /* Lazy: only scan a file still being asked for after the wait, so
+     * skipping or hovering over tracks scans nothing. */
+    a->timer = g_timeout_add(delay_ms > 0 ? delay_ms : 1, scan_now, a);
 }
 
 /* Loudness to colour: quiet blue through green and yellow to red. */

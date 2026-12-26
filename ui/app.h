@@ -229,7 +229,8 @@ void kp_playlists_row_menu(kp_app *app, GdkEventButton *ev);
  * file is (or that it is not there). Shared by the playlists and the
  * search results, so both say the same. False: nothing to show (a
  * stream). */
-bool kp_row_tooltip(kp_app *app, GtkWidget *view, const kp_entry *e, GtkTooltip *tooltip);
+bool kp_row_tooltip(kp_app *app, GtkWidget *view, const kp_entry *e,
+                    bool audio_only, GtkTooltip *tooltip);
 /* The queue changed: redraw the numbers. */
 void kp_playlists_queue_changed(kp_app *app);
 void kp_playlists_remove_selected(kp_app *app);

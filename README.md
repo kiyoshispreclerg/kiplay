@@ -164,8 +164,9 @@ several rows are selected.
 **Heat bar:** Preferences → Audio can show the music itself instead of
 the seek bar while audio plays: a column per slice of the song, height
 by peak and colour by loudness, quiet blue to loud red, the part heard
-bright. Click or drag to seek. Each song is scanned once, lazily in
-the background, and cached.
+bright. Click or drag to seek. It can also show in track tooltips,
+and for a video in an audio-only playlist it is the sound that shows.
+Each song is scanned once, lazily in the background, and cached.
 
 **360° video:** Video → 360° video (key `3`) wraps an equirectangular
 video around you: drag on the video to look around (the view chases the

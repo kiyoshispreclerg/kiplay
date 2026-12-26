@@ -26,15 +26,18 @@ typedef struct {
 } kp_peaks;
 
 /* Called when the data is ready; peaks is NULL when there is none
- * (stream, MIDI, game music, unreadable). The pointer is the cache's
- * own copy of the last file asked for: copy it to keep it. */
+ * (stream, MIDI, game music, unreadable). The pointer is only valid
+ * during the call: copy it to keep it. */
 typedef void (*kp_peaks_cb)(const char *location, const kp_peaks *peaks,
                             void *data);
 
-/* Ask for a local file's peaks. Only the latest request is kept: a new
- * one replaces a pending wait, and a scan that finishes for a file
- * nobody asks about any more is cached but not reported. */
-void kp_peaks_request(const char *location, kp_peaks_cb cb, void *data);
+/* Ask for a local file's peaks, waiting delay_ms before scanning so
+ * passing over tracks scans nothing. Several askers can wait at once
+ * (the transport bar, a tooltip); asking again with the same cb+data
+ * replaces that asker's earlier request. A cached song answers at
+ * once, during this call. */
+void kp_peaks_request(const char *location, int delay_ms, kp_peaks_cb cb,
+                      void *data);
 
 /* Draw the heat bar into window at x,y,w,h: columns column_px wide
  * (1 = finest), height by peak, colour by loudness (quiet blue to

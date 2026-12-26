@@ -1106,6 +1106,10 @@ msgstr "Grossa (4 px)"
 msgid "Cancel _download"
 msgstr "Cancelar _download"
 
+#: ui/prefsdlg.c
+msgid "Heat bar in track _tooltips too"
+msgstr "Barra de calor também nos _tooltips das faixas"
+
 #: ui/download.c:319 ui/split.c:725
 msgid "Cancelled."
 msgstr "Cancelado."

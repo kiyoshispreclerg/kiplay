@@ -7,6 +7,7 @@
 #include "i18n.h"
 #include "log.h"
 #include "media.h"
+#include "peaks.h"
 #include "plmodel.h"
 #include "util.h"
 
@@ -306,7 +307,45 @@ static void tip_line(GString *out, const char *text, bool bold, bool red)
  * The playlists and the search results share this, so both say the
  * same. What is known shows at once; the rest joins when the tag
  * reader answers. */
-bool kp_row_tooltip(kp_app *app, GtkWidget *view, const kp_entry *e, GtkTooltip *tooltip)
+/* The heat bar in the tooltip, when both options are on: the same
+ * peaks service as the transport bar, asked lazily on hover. */
+static kp_peaks tip_peaks;
+static char *tip_peaks_for;
+static bool tip_peaks_ready;
+
+static void on_tip_peaks(const char *location, const kp_peaks *peaks,
+                         void *data)
+{
+    (void)data;
+    if (!tip_peaks_for || strcmp(tip_peaks_for, location))
+        return;
+    tip_peaks_ready = peaks != NULL;
+    if (peaks) {
+        tip_peaks = *peaks;
+        if (tip_view)
+            gtk_widget_trigger_tooltip_query(tip_view);
+    }
+}
+
+static gboolean on_tip_heat_expose(GtkWidget *w, GdkEventExpose *ev,
+                                   gpointer data)
+{
+    (void)ev;
+    kp_app *app = data;
+    double fraction = -1;
+    const kp_playing *p = &app->playing;
+    if (p->loaded && p->location && tip_peaks_for &&
+        !strcmp(p->location, tip_peaks_for) && p->duration > 0)
+        fraction = p->position / p->duration;
+    int column = kp_prefs_get_int(app->prefs, "playback", "heat_bar_column",
+                                  1, 1, 8);
+    kp_peaks_draw(w->window, 0, 0, w->allocation.width, w->allocation.height,
+                  &tip_peaks, fraction, column);
+    return TRUE;
+}
+
+bool kp_row_tooltip(kp_app *app, GtkWidget *view, const kp_entry *e,
+                    bool audio_only, GtkTooltip *tooltip)
 {
     if (!e || !is_local(e->location))
         return false;
@@ -330,7 +369,36 @@ bool kp_row_tooltip(kp_app *app, GtkWidget *view, const kp_entry *e, GtkTooltip 
         tip_line(out, _("The file does not exist"), false, true);
     else
         tip_line(out, tip_file.info, false, false);
-    gtk_tooltip_set_markup(tooltip, out->str);
+    bool heat = kp_prefs_get_bool(app->prefs, "playback", "heat_bar", false) &&
+                kp_prefs_get_bool(app->prefs, "playback", "heat_bar_tooltip",
+                                  false) &&
+                !tip_file.missing && e->location[0] == '/' &&
+                (kp_media_kind_of(e->location) == KP_MEDIA_AUDIO ||
+                 /* In an audio-only playlist a video is there to be
+                  * heard, so its sound gets a heat bar too. */
+                 (audio_only && kp_media_video_has_sound(e->location)));
+    if (heat && (!tip_peaks_for || strcmp(tip_peaks_for, e->location))) {
+        g_free(tip_peaks_for);
+        tip_peaks_for = g_strdup(e->location);
+        tip_peaks_ready = false;
+        kp_peaks_request(e->location, 600, on_tip_peaks, NULL);
+    }
+    if (heat && tip_peaks_ready && tip_peaks_for &&
+        !strcmp(tip_peaks_for, e->location)) {
+        GtkWidget *box = gtk_vbox_new(FALSE, 4);
+        GtkWidget *label = gtk_label_new(NULL);
+        gtk_label_set_markup(GTK_LABEL(label), out->str);
+        gtk_misc_set_alignment(GTK_MISC(label), 0, 0.5);
+        gtk_box_pack_start(GTK_BOX(box), label, FALSE, FALSE, 0);
+        GtkWidget *area = gtk_drawing_area_new();
+        gtk_widget_set_size_request(area, 340, 36);
+        g_signal_connect(area, "expose-event",
+                         G_CALLBACK(on_tip_heat_expose), app);
+        gtk_box_pack_start(GTK_BOX(box), area, FALSE, FALSE, 0);
+        gtk_widget_show_all(box);
+        gtk_tooltip_set_custom(tooltip, box);
+    } else
+        gtk_tooltip_set_markup(tooltip, out->str);
     g_string_free(out, TRUE);
     return true;
 }
@@ -355,7 +423,10 @@ static gboolean on_row_tooltip(GtkWidget *view, gint x, gint y, gboolean keyboar
     long index = gtk_tree_path_get_indices(path)[0];
     gtk_tree_path_free(path);
     const kp_entry *e = kp_playlist_get(list_of(pg), (size_t)index);
-    return e && kp_row_tooltip(app, view, e, tooltip);
+    return e && kp_row_tooltip(app, view, e,
+                               kp_playlist_get_type(list_of(pg)) ==
+                                   KP_PLAYLIST_AUDIO,
+                               tooltip);
 }
 
 void kp_playlists_update_status(kp_app *app)

@@ -165,8 +165,10 @@ várias linhas estão selecionadas.
 música no lugar da barra de progresso enquanto toca áudio: uma coluna
 por trecho, altura pelo pico e cor pelo volume, do azul dos trechos
 baixos ao vermelho dos altos, com a parte já ouvida acesa. Clique ou
-arraste para buscar. Cada música é analisada uma vez, preguiçosamente
-em segundo plano, e fica em cache.
+arraste para buscar. Também pode aparecer no tooltip das faixas, e
+num vídeo em playlist só-áudio é o som dele que aparece. Cada
+música é analisada uma vez, preguiçosamente em segundo plano, e fica
+em cache.
 
 **Vídeo 360°:** Vídeo → Vídeo 360° (tecla `3`) enrola um vídeo
 equiretangular em volta de você: arrastar no vídeo olha em volta (a vista

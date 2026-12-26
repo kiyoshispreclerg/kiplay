@@ -190,16 +190,21 @@ static void on_activated(GtkTreeView *v, GtkTreePath *path, GtkTreeViewColumn *c
 }
 
 /* The entry a result row stands for, or NULL. */
-static const kp_entry *row_entry(panel *p, GtkTreePath *path)
+static const kp_entry *row_entry(panel *p, GtkTreePath *path,
+                                 kp_playlist **playlist)
 {
     GtkTreeModel *m = gtk_tree_view_get_model(GTK_TREE_VIEW(p->view));
     GtkTreeIter it;
+    if (playlist)
+        *playlist = NULL;
     if (!m || !gtk_tree_model_get_iter(m, &it, path))
         return NULL;
     int id;
     long index;
     gtk_tree_model_get(m, &it, COL_ID, &id, COL_INDEX, &index, -1);
     kp_playlist *pl = kp_playlists_get(p->app, id);
+    if (playlist)
+        *playlist = pl;
     return pl && index >= 0 && (size_t)index < kp_playlist_count(pl)
                ? kp_playlist_get(pl, (size_t)index)
                : NULL;
@@ -220,9 +225,13 @@ static gboolean on_tooltip(GtkWidget *view, gint x, gint y, gboolean keyboard,
     }
     if (!path)
         return FALSE;
-    const kp_entry *e = row_entry(p, path);
+    kp_playlist *pl = NULL;
+    const kp_entry *e = row_entry(p, path, &pl);
     gtk_tree_path_free(path);
-    return e && kp_row_tooltip(p->app, view, e, tooltip);
+    return e && kp_row_tooltip(p->app, view, e,
+                               pl && kp_playlist_get_type(pl) ==
+                                         KP_PLAYLIST_AUDIO,
+                               tooltip);
 }
 
 /* Right click (or the Menu key): the row is selected in its playlist --

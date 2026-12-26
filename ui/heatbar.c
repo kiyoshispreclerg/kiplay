@@ -127,7 +127,7 @@ void kp_heatbar_update(kp_app *app)
         g_free(heat.for_location);
         heat.for_location = g_strdup(p->location);
         heat.ready = false;
-        kp_peaks_request(p->location, on_peaks, NULL);
+        kp_peaks_request(p->location, 1500, on_peaks, NULL);
     }
     bool show = want && heat.ready && heat.for_location &&
                 !strcmp(heat.for_location, p->location);
