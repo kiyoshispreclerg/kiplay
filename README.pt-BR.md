@@ -157,7 +157,8 @@ ficam à direita, seguidos da contagem e do total da seleção quando
 várias linhas estão selecionadas.
 
 **Vídeo 360°:** Vídeo → Vídeo 360° (tecla `3`) enrola um vídeo
-equiretangular em volta de você: arrastar no vídeo olha em volta,
+equiretangular em volta de você: arrastar no vídeo olha em volta (a vista
+persegue o mouse suavemente; dá pra desligar em Preferências → Vídeo),
 Ctrl+roda dá zoom, Vídeo → Restaurar vista 360° volta para a frente. Quem
 desenha é o renderizador de GPU do mpv, então custa uma passada no tamanho
 da janela além de decodificar o vídeo em si. Precisa do mpv com a saída

@@ -1027,6 +1027,11 @@ msgstr ""
 msgid "Downloading"
 msgstr ""
 
+
+#: ui/prefsdlg.c
+msgid "_Smooth dragging (the view chases the mouse)"
+msgstr ""
+
 #: ui/download.c:319 ui/split.c:725
 msgid "Cancelled."
 msgstr ""

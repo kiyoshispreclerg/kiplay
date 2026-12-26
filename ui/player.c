@@ -240,14 +240,31 @@ static void save_file_settings(kp_app *app, bool finished)
 #define VIEW_FOV_MAX 2.4                    /* ~137°: wider gets silly */
 #define VIEW_SEND_MS 33                     /* drags send at most this often:
                                                each send swaps the shader */
+/* How quickly the drawn view catches up with where a drag is pulling
+ * it, as in kicomp's cube: motion events do not arrive on the same
+ * clock as frames, so following the raw delta turns event jitter into
+ * jitter in the turning speed. The mouse moves a target instead and
+ * the view chases it with this time constant, so the picture's speed
+ * is a function of the clock. [video] spherical_smooth turns it off. */
+#define VIEW_SMOOTH_MS 35.0
+#define VIEW_TICK_MS 16
 
-static guint view_timer;
-static gint64 view_sent_us;
+static guint view_timer, view_chase_timer;
+static gint64 view_sent_us, view_chase_us;
+
+static void view_chase_stop(void)
+{
+    if (view_chase_timer) {
+        g_source_remove(view_chase_timer);
+        view_chase_timer = 0;
+    }
+}
 
 void kp_player_reset_view(kp_app *app)
 {
-    app->playing.view_yaw = 0;
-    app->playing.view_pitch = 0;
+    view_chase_stop();
+    app->playing.view_yaw = app->playing.view_target_yaw = 0;
+    app->playing.view_pitch = app->playing.view_target_pitch = 0;
     app->playing.view_fov = VIEW_FOV_DEFAULT;
     if (app->playing.file.spherical && app->playing.backend)
         kp_backend_set_view(app->playing.backend, 0, 0, VIEW_FOV_DEFAULT);
@@ -303,23 +320,66 @@ static void view_changed(kp_app *app)
     }
 }
 
+static gboolean view_chase(gpointer data)
+{
+    kp_app *app = data;
+    kp_playing *p = &app->playing;
+    gint64 now = g_get_monotonic_time();
+    double dt = (double)(now - view_chase_us) / 1000.0;
+    view_chase_us = now;
+    if (dt < 0)
+        dt = 0;
+    double k = 1.0 - exp(-dt / VIEW_SMOOTH_MS);
+    double dyaw = p->view_target_yaw - p->view_yaw;
+    while (dyaw > G_PI)
+        dyaw -= 2 * G_PI;
+    while (dyaw < -G_PI)
+        dyaw += 2 * G_PI;
+    double dpitch = p->view_target_pitch - p->view_pitch;
+    p->view_yaw += dyaw * k;
+    while (p->view_yaw > G_PI)
+        p->view_yaw -= 2 * G_PI;
+    while (p->view_yaw < -G_PI)
+        p->view_yaw += 2 * G_PI;
+    p->view_pitch += dpitch * k;
+    if (fabs(dyaw) < 0.0005 && fabs(dpitch) < 0.0005) {
+        p->view_yaw = p->view_target_yaw;
+        p->view_pitch = p->view_target_pitch;
+        view_chase_timer = 0;
+        view_changed(app);
+        return G_SOURCE_REMOVE;
+    }
+    view_changed(app);
+    return G_SOURCE_CONTINUE;
+}
+
 bool kp_player_drag_view(kp_app *app, double dx, double dy, int width)
 {
     if (!spherical_playing(app) || width <= 0)
         return false;
     kp_playing *p = &app->playing;
     /* Grabbing the scene: it follows the mouse, so the camera turns the
-     * other way. One area-width of drag turns one field of view. */
+     * other way. One area-width of drag turns one field of view. The
+     * mouse moves the target; the view itself chases it (above), or
+     * follows at once with the smoothing off. */
     double scale = p->view_fov / width;
-    p->view_yaw -= dx * scale;
-    p->view_pitch += dy * scale;
-    while (p->view_yaw > G_PI)
-        p->view_yaw -= 2 * G_PI;
-    while (p->view_yaw < -G_PI)
-        p->view_yaw += 2 * G_PI;
+    p->view_target_yaw -= dx * scale;
+    p->view_target_pitch += dy * scale;
+    while (p->view_target_yaw > G_PI)
+        p->view_target_yaw -= 2 * G_PI;
+    while (p->view_target_yaw < -G_PI)
+        p->view_target_yaw += 2 * G_PI;
     double limit = G_PI / 2 - 0.01; /* not quite the pole, where up flips */
-    p->view_pitch = CLAMP(p->view_pitch, -limit, limit);
-    view_changed(app);
+    p->view_target_pitch = CLAMP(p->view_target_pitch, -limit, limit);
+    if (!kp_prefs_get_bool(app->prefs, "video", "spherical_smooth", true)) {
+        view_chase_stop();
+        p->view_yaw = p->view_target_yaw;
+        p->view_pitch = p->view_target_pitch;
+        view_changed(app);
+    } else if (!view_chase_timer) {
+        view_chase_us = g_get_monotonic_time();
+        view_chase_timer = g_timeout_add(VIEW_TICK_MS, view_chase, app);
+    }
     return true;
 }
 

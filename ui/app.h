@@ -86,6 +86,9 @@ typedef struct {
     /* Where the 360° view looks (radians; file.spherical says it is on):
      * yaw 0 = the front, pitch 0 = level, fov = horizontal field. */
     double view_yaw, view_pitch, view_fov;
+    /* Where the mouse is pulling the view to; with smooth dragging the
+     * view above chases these instead of jumping with every event. */
+    double view_target_yaw, view_target_pitch;
     bool file_local;           /* a local file: it can have settings */
     bool file_stored;          /* settings are on disk for it */
     char *mpv_signature;       /* kp_mpv_pref_signature when mpv started */

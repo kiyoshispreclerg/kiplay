@@ -158,7 +158,8 @@ on the right, with the selection's count and total after them when
 several rows are selected.
 
 **360° video:** Video → 360° video (key `3`) wraps an equirectangular
-video around you: drag on the video to look around, Ctrl+wheel zooms,
+video around you: drag on the video to look around (the view chases the
+mouse smoothly; Preferences → Video can turn that off), Ctrl+wheel zooms,
 Video → Reset 360° view goes back to the front. It is drawn by mpv's GPU
 renderer, so it costs a pass at the window's size on top of decoding the
 video itself. It needs mpv with the gpu/gpu-next output (not MPlayer, not

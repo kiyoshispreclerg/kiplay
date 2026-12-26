@@ -265,6 +265,9 @@ static void video_tab(dialog *d, GtkWidget *nb)
                                             N_("x11 (software, slowest)")};
     choice(d, t, _("Video _output:"), "video", "vo", vo, vo_labels, "");
     note(t, _("Changes here restart the player; the video goes on where it was."));
+    t = section(p, _("360° video"));
+    check(d, t, _("_Smooth dragging (the view chases the mouse)"), "video",
+          "spherical_smooth", true);
     t = section(p, _("Output (MPlayer)"));
     GtkWidget *mvo = entry(d, t, _("Video o_utput:"), "mplayer", "vo", "");
     gtk_widget_set_tooltip_text(mvo, _("MPlayer's -vo, e.g. xv or x11; empty: MPlayer's own choice"));
