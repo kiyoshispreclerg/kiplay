@@ -1064,6 +1064,10 @@ msgstr ""
 msgid "Coarse (4 px)"
 msgstr ""
 
+#: ui/download.c
+msgid "Cancel _download"
+msgstr ""
+
 #: ui/download.c:319 ui/split.c:725
 msgid "Cancelled."
 msgstr ""

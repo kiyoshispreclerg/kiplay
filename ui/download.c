@@ -12,20 +12,23 @@
  * in a window of its own: the main window stays usable while it is open
  * and while a download runs. What is chosen becomes the yt-dlp command
  * line; while it runs the choices are locked, the output feeds a
- * progress bar and only Cancel works; the run also shows as a job in
- * the desktop's job server (xispanel, Plasma) when there is one, and
- * its cancel button cancels here. The choices are remembered in
- * [download] of kiplay.ini.
+ * progress bar; the run also shows as a job in the desktop's job
+ * server (xispanel, Plasma) when there is one, and its cancel button
+ * cancels here. Closing the window only hides it: the download goes
+ * on (follow it in the job server) and reopening shows it as it is,
+ * links, log and progress included. Cancelling is its own button.
+ * The choices are remembered in [download] of kiplay.ini.
  *
- * Memory: one window at a time (`current`), freed when it is destroyed; a
- * running yt-dlp is stopped with it. */
+ * Memory: one window (`current`), kept for the process's life once
+ * built; destroyed only with the main window, which stops a running
+ * yt-dlp. */
 
 typedef struct {
     kp_app *app;
     char *program;
     GtkWidget *dlg, *inputs, *urls, *dest, *tmpl, *kind, *aformat, *height, *remux;
     GtkWidget *subs, *langs, *auto_subs, *thumb, *restrict_names, *no_playlist, *items;
-    GtkWidget *skip, *extra, *log, *bar, *status, *go, *close;
+    GtkWidget *skip, *extra, *log, *bar, *status, *go, *cancel, *close;
     GtkWidget *add_to, *add_list; /* add the downloads to a playlist */
     int *add_ids;                 /* the combo's playlist ids; -1: a new one */
     int add_target;               /* where this run adds; -2: nowhere, -1: new */
@@ -41,6 +44,8 @@ typedef struct {
 } dl;
 
 static dl *current;
+
+#define RESPONSE_CANCEL_DOWNLOAD 1
 
 static const char *const audio_formats[] = {"m4a", "mp3", "opus", "flac", "wav", "vorbis", "aac",
                                             "best"};
@@ -208,7 +213,7 @@ static void set_running(dl *d, bool running)
 {
     gtk_widget_set_sensitive(d->inputs, !running);
     gtk_widget_set_sensitive(d->go, !running);
-    gtk_button_set_label(GTK_BUTTON(d->close), running ? _("_Cancel") : _("_Close"));
+    gtk_widget_set_sensitive(d->cancel, running);
 }
 
 static void show_progress(dl *d)
@@ -470,16 +475,25 @@ static void on_destroy(GtkWidget *w, gpointer data)
     current = NULL;
 }
 
+/* Closing only hides: the download, its links and its log stay, and
+ * reopening shows them as they are. */
+static gboolean on_delete(GtkWidget *w, GdkEvent *ev, gpointer data)
+{
+    (void)ev;
+    (void)data;
+    gtk_widget_hide(w);
+    return TRUE;
+}
+
 static void on_response(GtkDialog *dlg, int response, gpointer data)
 {
     dl *d = data;
-    if (response == GTK_RESPONSE_ACCEPT) {
+    if (response == GTK_RESPONSE_ACCEPT)
         start(d);
-    } else if (d->run) { /* Cancel, Escape or the close button: stop the download only */
+    else if (response == RESPONSE_CANCEL_DOWNLOAD)
         cancel_run(d);
-    } else {
-        gtk_widget_destroy(GTK_WIDGET(dlg));
-    }
+    else /* Close or Escape: hide, never cancel */
+        gtk_widget_hide(GTK_WIDGET(dlg));
 }
 
 static void on_browse(GtkWidget *b, gpointer data)
@@ -591,6 +605,9 @@ static void build(dl *d)
     d->dlg = gtk_dialog_new_with_buttons(_("Download"), GTK_WINDOW(d->app->window),
                                          GTK_DIALOG_DESTROY_WITH_PARENT, NULL);
     d->go = gtk_dialog_add_button(GTK_DIALOG(d->dlg), _("_Download"), GTK_RESPONSE_ACCEPT);
+    d->cancel = gtk_dialog_add_button(GTK_DIALOG(d->dlg), _("Cancel _download"),
+                                      RESPONSE_CANCEL_DOWNLOAD);
+    gtk_widget_set_sensitive(d->cancel, FALSE);
     d->close = gtk_dialog_add_button(GTK_DIALOG(d->dlg), _("_Close"), GTK_RESPONSE_CANCEL);
     gtk_window_set_default_size(GTK_WINDOW(d->dlg), 600, -1);
     GtkWidget *box = gtk_dialog_get_content_area(GTK_DIALOG(d->dlg));
@@ -762,6 +779,7 @@ static void build(dl *d)
     g_signal_connect(buf, "changed", G_CALLBACK(on_changed), d);
 
     g_signal_connect(d->dlg, "response", G_CALLBACK(on_response), d);
+    g_signal_connect(d->dlg, "delete-event", G_CALLBACK(on_delete), d);
     g_signal_connect(d->dlg, "destroy", G_CALLBACK(on_destroy), d);
     gtk_dialog_set_default_response(GTK_DIALOG(d->dlg), GTK_RESPONSE_ACCEPT);
     gtk_widget_show_all(d->dlg);
@@ -771,6 +789,7 @@ static void build(dl *d)
 void kp_download_dialog(kp_app *app)
 {
     if (current) {
+        gtk_widget_show(current->dlg);
         gtk_window_present(GTK_WINDOW(current->dlg));
         return;
     }

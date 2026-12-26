@@ -122,8 +122,10 @@ subtitle download above understands), subtitles, thumbnail, playlist items
 (`1:3`, `1,2,5`) and extra arguments. The command that will run is shown as
 you choose. The window does not block the main one, which stays usable
 while it is open and while a download runs. While it runs the choices are
-locked, a progress bar follows
-yt-dlp's output (item N of M in a playlist) and only Cancel works. It can
+locked and a progress bar follows
+yt-dlp's output (item N of M in a playlist). Closing the window only
+hides it: the download goes on, and reopening shows it as it is;
+cancelling is its own button. It can
 add each downloaded file to a playlist as it lands: the visible one, another
 by name, or a new one made by the first file. A run also shows as a job in
 the desktop's job server (xispanel, Plasma) when there is one, with its
