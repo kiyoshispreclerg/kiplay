@@ -1070,6 +1070,14 @@ msgstr "Baixando"
 msgid "_Smooth dragging (the view chases the mouse)"
 msgstr "Arra_sto suave (a vista persegue o mouse)"
 
+#: ui/prefsdlg.c
+msgid "When opening a file, also add the _sequential files from its folder"
+msgstr "Ao abrir um arquivo, adicionar também os arquivos _sequenciais da pasta"
+
+#: ui/prefsdlg.c
+msgid "Names alike except for the number, like ep01, ep02, ep03; the file opened is the one that plays."
+msgstr "Nomes iguais exceto pelo número, como ep01, ep02, ep03; o arquivo aberto é o que toca."
+
 #: ui/download.c:319 ui/split.c:725
 msgid "Cancelled."
 msgstr "Cancelado."

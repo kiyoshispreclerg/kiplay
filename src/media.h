@@ -26,5 +26,12 @@ char *kp_media_location(const char *location);
 bool kp_media_video_has_sound(const char *location);
 /* Playlists that can be opened as tabs (m3u, m3u8, pls). */
 bool kp_media_is_playlist(const char *location);
+/* The sequential files around a local file, itself included, in number
+ * order ("ep01.mkv", "ep02.mkv", "ep10.mkv"), as SMPlayer adds them:
+ * same folder and extension, names alike except for the number -- or,
+ * for track numbers ("01 - Song.mp3"), any name starting with a number
+ * and a separator. NULL when there is no number or nothing else around.
+ * Free with g_strfreev. */
+char **kp_media_sequential(const char *path);
 
 #endif

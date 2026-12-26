@@ -69,7 +69,10 @@ Com o Kiplay aberto, `kiplay ARQUIVO` manda o arquivo para a janela que
 já existe. Depois do `make install` ele aparece no "Abrir com" dos tipos
 de áudio e vídeo, e no menu do gerenciador de arquivos aparecem "Adicionar
 à playlist do Kiplay" (a playlist atual, sem tocar) e "Adicionar a nova
-playlist do Kiplay", esta também para pastas.
+playlist do Kiplay", esta também para pastas. Em Preferências → Geral dá
+para fazer abrir um arquivo trazer também os arquivos sequenciais da
+pasta (ep01, ep02, ep03) para a playlist, em ordem numérica, tocando o
+arquivo aberto.
 
 | Tecla | Faz |
 |---|---|

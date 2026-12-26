@@ -1032,6 +1032,14 @@ msgstr ""
 msgid "_Smooth dragging (the view chases the mouse)"
 msgstr ""
 
+#: ui/prefsdlg.c
+msgid "When opening a file, also add the _sequential files from its folder"
+msgstr ""
+
+#: ui/prefsdlg.c
+msgid "Names alike except for the number, like ep01, ep02, ep03; the file opened is the one that plays."
+msgstr ""
+
 #: ui/download.c:319 ui/split.c:725
 msgid "Cancelled."
 msgstr ""

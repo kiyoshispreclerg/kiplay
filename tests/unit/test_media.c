@@ -95,9 +95,55 @@ TEST(subtunes_become_uris)
     g_free(dir);
 }
 
+TEST(sequential_files_around)
+{
+    char *dir = g_dir_make_tmp("kiplay-seq-XXXXXX", NULL);
+    const char *names[] = {"ep01.mkv", "ep02.mkv", "ep10.mkv", "ep03.srt",
+                           "other01.mkv", "movie.mkv", "01 - Abertura.mp3",
+                           "02 - Tema.mp3", "capa.jpg", NULL};
+    for (int i = 0; names[i]; i++) {
+        char *f = g_build_filename(dir, names[i], NULL);
+        g_file_set_contents(f, "x", 1, NULL);
+        g_free(f);
+    }
+    char *ep = g_build_filename(dir, "ep02.mkv", NULL);
+    char **around = kp_media_sequential(ep);
+    CHECK(around && around[0] && around[1] && around[2] && !around[3]);
+    if (around && around[2]) {
+        CHECK(g_str_has_suffix(around[0], "ep01.mkv"));
+        CHECK(g_str_has_suffix(around[1], "ep02.mkv"));
+        CHECK(g_str_has_suffix(around[2], "ep10.mkv"));
+    }
+    g_strfreev(around);
+    char *song = g_build_filename(dir, "02 - Tema.mp3", NULL);
+    around = kp_media_sequential(song);
+    CHECK(around && around[0] && around[1] && !around[2]);
+    if (around && around[1]) {
+        CHECK(g_str_has_suffix(around[0], "01 - Abertura.mp3"));
+        CHECK(g_str_has_suffix(around[1], "02 - Tema.mp3"));
+    }
+    g_strfreev(around);
+    char *movie = g_build_filename(dir, "movie.mkv", NULL);
+    CHECK(!kp_media_sequential(movie)); /* no number */
+    char *other = g_build_filename(dir, "other01.mkv", NULL);
+    CHECK(!kp_media_sequential(other)); /* alone in its sequence */
+    for (int i = 0; names[i]; i++) {
+        char *f = g_build_filename(dir, names[i], NULL);
+        g_unlink(f);
+        g_free(f);
+    }
+    g_rmdir(dir);
+    g_free(dir);
+    g_free(ep);
+    g_free(song);
+    g_free(movie);
+    g_free(other);
+}
+
 int main(void)
 {
     RUN(kinds_by_extension);
+    RUN(sequential_files_around);
     RUN(search_words_anywhere);
     RUN(subtunes_become_uris);
     return harness_report();

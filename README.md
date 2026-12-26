@@ -71,7 +71,9 @@ With Kiplay open, `kiplay FILE` sends the file to the existing window.
 After `make install` it shows up in "Open with" for audio and video types,
 and the file manager menu gets "Add to Kiplay playlist" (the current one,
 without playing) and "Add to new Kiplay playlist", the latter for folders
-too.
+too. Preferences → General can also make opening a file bring the
+sequential files from its folder (ep01, ep02, ep03) into the playlist,
+in number order, with the file opened playing.
 
 | Key | Does |
 |---|---|

@@ -202,6 +202,11 @@ static void general_tab(dialog *d, GtkWidget *nb)
     check(d, t, _("Remember the _tracks, delays and aspect ratio of each file"), "files",
           "remember", true);
     note(t, _("Kept in ~/.local/share/kiplay/files, one small file per media file."));
+    check(d, t,
+          _("When opening a file, also add the _sequential files from its folder"),
+          "files", "add_sequential", false);
+    note(t, _("Names alike except for the number, like ep01, ep02, ep03; the "
+              "file opened is the one that plays."));
 
     t = section(p, _("Desktop"));
     check(d, t, _("Let the desktop and other programs control playback (_MPRIS)"), "general",

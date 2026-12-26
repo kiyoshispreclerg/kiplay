@@ -647,7 +647,8 @@ typedef struct {
     kp_app *app;
     int id;
     long at; /* -1: at the end */
-    bool dedupe, play;
+    bool dedupe, play, sequential;
+    char *play_location; /* the file to play, when siblings join it */
     char **uris;
     GArray *out; /* found */
 } add_job;
@@ -736,6 +737,18 @@ static void add_thread(GTask *task, gpointer src, gpointer data, GCancellable *c
                 push(job->out, e->location, &t);
             }
             kp_playlist_free(pl);
+        } else if (job->sequential && path &&
+                   kp_media_kind_of(path) != KP_MEDIA_NONE) {
+            /* Opening one episode brings the season: the sequential
+             * files around it join in number order, and the one opened
+             * is still the one that plays (play_location). */
+            char **around = kp_media_sequential(path);
+            if (around) {
+                for (char **a = around; *a; a++)
+                    push(job->out, *a, NULL);
+                g_strfreev(around);
+            } else
+                push(job->out, loc, NULL);
         } else
             push(job->out, loc, NULL);
         g_free(loc);
@@ -749,6 +762,7 @@ static void add_job_free(add_job *job)
         found_clear(&g_array_index(job->out, found, i));
     g_array_free(job->out, TRUE);
     g_strfreev(job->uris);
+    g_free(job->play_location);
     g_free(job);
 }
 
@@ -783,8 +797,12 @@ static void add_done(GObject *src, GAsyncResult *res, gpointer data)
             where = at + added;
             kp_playlist_insert(pl, (size_t)where, f->location, &t);
             added++;
+            if (have) /* the same file twice in one opening is one row */
+                g_hash_table_insert(have, f->location,
+                                    GINT_TO_POINTER((int)where + 1));
         }
-        if (first < 0)
+        if (first < 0 && (!job->play_location ||
+                          !strcmp(f->location, job->play_location)))
             first = where;
     }
     if (have)
@@ -821,7 +839,14 @@ static void add_done(GObject *src, GAsyncResult *res, gpointer data)
 static void add_locations(kp_app *app, page_t *pg, long at, char **uris, bool dedupe, bool play)
 {
     add_job *job = g_new0(add_job, 1);
-    *job = (add_job){app, pg->id, at, dedupe, play, g_strdupv(uris),
+    /* Sequential siblings only when a file is opened to play, and only
+     * when the option is on (off by default). */
+    bool sequential = play && uris[0] &&
+                      kp_prefs_get_bool(app->prefs, "files", "add_sequential",
+                                        false);
+    *job = (add_job){app, pg->id, at, dedupe, play, sequential,
+                     sequential ? kp_media_location(uris[0]) : NULL,
+                     g_strdupv(uris),
                      g_array_new(FALSE, FALSE, sizeof(found))};
     GTask *task = g_task_new(NULL, NULL, add_done, job);
     g_task_set_task_data(task, job, NULL);
