@@ -159,6 +159,12 @@ there says so in red. The playlist's track count and total time are
 on the right, with the selection's count and total after them when
 several rows are selected.
 
+**Heat bar:** Preferences → Audio can show the music itself instead of
+the seek bar while audio plays: a column per slice of the song, height
+by peak and colour by loudness, quiet blue to loud red, the part heard
+bright. Click or drag to seek. Each song is scanned once, lazily in
+the background, and cached.
+
 **360° video:** Video → 360° video (key `3`) wraps an equirectangular
 video around you: drag on the video to look around (the view chases the
 mouse smoothly; Preferences → Video can turn that off), Ctrl+wheel zooms,

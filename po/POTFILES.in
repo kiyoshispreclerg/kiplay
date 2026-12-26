@@ -5,6 +5,7 @@ src/log.c
 ui/window.c
 ui/playlists.c
 ui/controls.c
+ui/heatbar.c
 ui/layout.c
 ui/player.c
 ui/jump.c

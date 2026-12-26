@@ -183,6 +183,7 @@ void kp_controls_update(kp_app *app)
         update_time_label(app, p->position);
     }
     kp_meters_update(app);
+    kp_heatbar_update(app);
 }
 
 void kp_controls_set_volume(kp_app *app, int volume)
@@ -241,6 +242,7 @@ GtkWidget *kp_controls_new(kp_app *app)
     g_signal_connect(app->seek, "scroll-event", G_CALLBACK(on_seek_scroll), app);
     g_signal_connect(app->seek, "value-changed", G_CALLBACK(on_seek_moved), app);
     gtk_box_pack_start(GTK_BOX(bar), app->seek, TRUE, TRUE, 6);
+    gtk_box_pack_start(GTK_BOX(bar), kp_heatbar_new(app), TRUE, TRUE, 6);
 
     app->time_label = gtk_label_new("--:-- / --:--");
     gtk_box_pack_start(GTK_BOX(bar), app->time_label, FALSE, FALSE, 4);

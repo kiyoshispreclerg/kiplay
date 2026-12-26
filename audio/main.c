@@ -31,6 +31,7 @@
 #include "levels.h"
 #include "midi.h"
 #include "out.h"
+#include "peaks.h"
 #include "split.h"
 #include "tags.h"
 
@@ -638,11 +639,14 @@ int main(int argc, char **argv)
         } else if (!strcmp(argv[i], "--split-info") && i + 1 < argc) {
             av_log_set_level(AV_LOG_QUIET);
             return ka_split_info(argv[i + 1]);
+        } else if (!strcmp(argv[i], "--peaks") && i + 1 < argc) {
+            av_log_set_level(AV_LOG_QUIET);
+            return ka_peaks(argv[i + 1]);
         } else if (!strcmp(argv[i], "--split")) {
             av_log_set_level(AV_LOG_QUIET);
             return ka_split_serve();
         } else {
-            fprintf(stderr, "usage: kiplay-audio [-d default|ALSA_DEVICE] [-s SOUNDFONT] [-b MS] [-l FD] | --tags | --split-info FILE | --split\n");
+            fprintf(stderr, "usage: kiplay-audio [-d default|ALSA_DEVICE] [-s SOUNDFONT] [-b MS] [-l FD] | --tags | --split-info FILE | --split | --peaks FILE\n");
             return 2;
         }
     }

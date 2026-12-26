@@ -289,6 +289,15 @@ static void audio_tab(dialog *d, GtkWidget *nb)
     static const char *const engine_labels[] = {N_("kiplay-audio (light, gapless)"),
                                                 N_("mpv, like the videos")};
     choice(d, t, _("Play music _with:"), "playback", "engine", engines, engine_labels, "auto");
+    check(d, t, _("Show the music as a _heat bar instead of the seek bar"),
+          "playback", "heat_bar", false);
+    note(t, _("Loud parts in red. Each song is scanned once, in the "
+              "background, and remembered."));
+    static const char *const columns[] = {"1", "2", "3", "4", NULL};
+    static const char *const column_labels[] = {
+        N_("Fine (1 px)"), N_("2 px"), N_("3 px"), N_("Coarse (4 px)")};
+    choice(d, t, _("Heat bar _columns:"), "playback", "heat_bar_column",
+           columns, column_labels, "1");
     GtkWidget *dev = entry(d, t, _("Output _device:"), "playback", "device", "default");
     gtk_widget_set_tooltip_text(dev, _("For kiplay-audio: default (PulseAudio or PipeWire; ALSA "
                                        "when there is no sound server) or an ALSA device: hw:1, "

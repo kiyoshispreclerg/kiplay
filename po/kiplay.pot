@@ -1040,6 +1040,30 @@ msgstr ""
 msgid "Names alike except for the number, like ep01, ep02, ep03; the file opened is the one that plays."
 msgstr ""
 
+#: ui/prefsdlg.c
+msgid "Show the music as a _heat bar instead of the seek bar"
+msgstr ""
+
+#: ui/prefsdlg.c
+msgid "Loud parts in red. Each song is scanned once, in the background, and remembered."
+msgstr ""
+
+#: ui/heatbar.c
+msgid "The music, loud parts in red; click or drag to seek"
+msgstr ""
+
+#: ui/prefsdlg.c
+msgid "Heat bar _columns:"
+msgstr ""
+
+#: ui/prefsdlg.c
+msgid "Fine (1 px)"
+msgstr ""
+
+#: ui/prefsdlg.c
+msgid "Coarse (4 px)"
+msgstr ""
+
 #: ui/download.c:319 ui/split.c:725
 msgid "Cancelled."
 msgstr ""

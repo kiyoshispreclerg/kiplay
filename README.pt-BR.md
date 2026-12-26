@@ -159,6 +159,13 @@ avisa em vermelho. O número de faixas e o tempo total da playlist
 ficam à direita, seguidos da contagem e do total da seleção quando
 várias linhas estão selecionadas.
 
+**Barra de calor:** em Preferências → Áudio dá para mostrar a própria
+música no lugar da barra de progresso enquanto toca áudio: uma coluna
+por trecho, altura pelo pico e cor pelo volume, do azul dos trechos
+baixos ao vermelho dos altos, com a parte já ouvida acesa. Clique ou
+arraste para buscar. Cada música é analisada uma vez, preguiçosamente
+em segundo plano, e fica em cache.
+
 **Vídeo 360°:** Vídeo → Vídeo 360° (tecla `3`) enrola um vídeo
 equiretangular em volta de você: arrastar no vídeo olha em volta (a vista
 persegue o mouse suavemente; dá pra desligar em Preferências → Vídeo),

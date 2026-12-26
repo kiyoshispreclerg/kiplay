@@ -273,6 +273,9 @@ void kp_playlists_move_selected(kp_app *app, int delta);
 GtkWidget *kp_controls_new(kp_app *app);
 /* Time label and seek bar from app->playing. */
 void kp_controls_update(kp_app *app);
+/* heatbar.c: the seek bar as the music itself (optional, audio only). */
+GtkWidget *kp_heatbar_new(kp_app *app);
+void kp_heatbar_update(kp_app *app);
 /* The volume slider moves by delta (percent); the player follows. */
 void kp_controls_change_volume(kp_app *app, int delta);
 /* Sets the volume slider (0..100); the player follows. */

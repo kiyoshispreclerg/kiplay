@@ -1078,6 +1078,30 @@ msgstr "Ao abrir um arquivo, adicionar também os arquivos _sequenciais da pasta
 msgid "Names alike except for the number, like ep01, ep02, ep03; the file opened is the one that plays."
 msgstr "Nomes iguais exceto pelo número, como ep01, ep02, ep03; o arquivo aberto é o que toca."
 
+#: ui/prefsdlg.c
+msgid "Show the music as a _heat bar instead of the seek bar"
+msgstr "Mostrar a música como barra de _calor no lugar da barra de progresso"
+
+#: ui/prefsdlg.c
+msgid "Loud parts in red. Each song is scanned once, in the background, and remembered."
+msgstr "Partes altas em vermelho. Cada música é analisada uma vez, em segundo plano, e fica lembrada."
+
+#: ui/heatbar.c
+msgid "The music, loud parts in red; click or drag to seek"
+msgstr "A música, partes altas em vermelho; clique ou arraste para buscar"
+
+#: ui/prefsdlg.c
+msgid "Heat bar _columns:"
+msgstr "_Colunas da barra de calor:"
+
+#: ui/prefsdlg.c
+msgid "Fine (1 px)"
+msgstr "Fina (1 px)"
+
+#: ui/prefsdlg.c
+msgid "Coarse (4 px)"
+msgstr "Grossa (4 px)"
+
 #: ui/download.c:319 ui/split.c:725
 msgid "Cancelled."
 msgstr "Cancelado."
