@@ -1427,9 +1427,20 @@ static gboolean select_allowed(GtkTreeSelection *sel, GtkTreeModel *m, GtkTreePa
     return !pg->hold_selection;
 }
 
+static gboolean on_header_press(GtkWidget *w, GdkEventButton *ev, gpointer data);
+
 static gboolean on_press(GtkWidget *w, GdkEventButton *ev, gpointer data)
 {
     page_t *pg = data;
+    if (ev->type == GDK_BUTTON_PRESS && ev->button == 3) {
+        int bx, by;
+        gtk_tree_view_convert_widget_to_bin_window_coords(
+            GTK_TREE_VIEW(w), (int)ev->x, (int)ev->y, &bx, &by);
+        if (by < 0) { /* on a column header, not on a row */
+            kp_app *app = g_object_get_data(G_OBJECT(w), "kp-app");
+            return on_header_press(w, ev, app);
+        }
+    }
     if (ev->type == GDK_BUTTON_PRESS && ev->button == 3) {
         kp_app *app = g_object_get_data(G_OBJECT(w), "kp-app");
         GtkTreePath *path;
@@ -1585,6 +1596,63 @@ static void show_columns(kp_app *app, page_t *pg)
     gtk_widget_queue_draw(pg->view);
 }
 
+/* Right click on a column header: check or uncheck the columns right
+ * there, the same choice as Preferences -> Playlist columns. */
+static void on_column_toggled(GtkCheckMenuItem *it, gpointer data)
+{
+    kp_app *app = data;
+    unsigned bit = GPOINTER_TO_UINT(g_object_get_data(G_OBJECT(it), "kp-bit"));
+    unsigned cols = app->columns;
+    if (gtk_check_menu_item_get_active(it))
+        cols |= bit;
+    else
+        cols &= ~bit;
+    kp_playlists_set_columns(app, cols);
+}
+
+static gboolean on_header_press(GtkWidget *w, GdkEventButton *ev, gpointer data)
+{
+    (void)w;
+    if (ev->type != GDK_BUTTON_PRESS || ev->button != 3)
+        return FALSE;
+    kp_app *app = data;
+    static const char *const labels[] = {N_("Number"), N_("Queue"), N_("Title"),
+                                         N_("Artist"), N_("Album"), N_("Length"),
+                                         N_("Path")};
+    GtkWidget *m = gtk_menu_new();
+    for (size_t c = 0; c < G_N_ELEMENTS(columns); c++) {
+        GtkWidget *it = gtk_check_menu_item_new_with_label(_(labels[c]));
+        gtk_check_menu_item_set_active(GTK_CHECK_MENU_ITEM(it),
+                                       !columns[c].bit ||
+                                           (app->columns & columns[c].bit));
+        if (!columns[c].bit)
+            gtk_widget_set_sensitive(it, FALSE); /* the title always shows */
+        else {
+            g_object_set_data(G_OBJECT(it), "kp-bit",
+                              GUINT_TO_POINTER(columns[c].bit));
+            g_signal_connect(it, "toggled", G_CALLBACK(on_column_toggled), app);
+        }
+        gtk_menu_shell_append(GTK_MENU_SHELL(m), it);
+        gtk_widget_show(it);
+    }
+    gtk_menu_popup(GTK_MENU(m), NULL, NULL, NULL, NULL, ev->button, ev->time);
+    return TRUE;
+}
+
+static void on_header_hierarchy(GtkWidget *header, GtkWidget *old_toplevel,
+                                gpointer data)
+{
+    (void)old_toplevel;
+    GtkWidget *button = header;
+    while (button && !GTK_IS_BUTTON(button))
+        button = gtk_widget_get_parent(button);
+    if (button && !g_object_get_data(G_OBJECT(button), "kp-header-menu")) {
+        g_object_set_data(G_OBJECT(button), "kp-header-menu", GINT_TO_POINTER(1));
+        g_signal_connect(button, "button-press-event",
+                         G_CALLBACK(on_header_press), data);
+    }
+}
+
 static void ensure_view(kp_app *app, page_t *pg)
 {
     if (pg->view)
@@ -1617,7 +1685,22 @@ static void ensure_view(kp_app *app, page_t *pg)
         gtk_tree_view_column_set_fixed_width(
             col, kp_prefs_get_int(app->prefs, "playlists", key, columns[c].width, 16, 4000));
         gtk_tree_view_column_set_resizable(col, TRUE);
+        gtk_tree_view_column_set_clickable(col, TRUE);
         gtk_tree_view_column_set_expand(col, columns[c].col == KP_COL_TITLE);
+        GtkWidget *header = gtk_event_box_new();
+        gtk_event_box_set_visible_window(GTK_EVENT_BOX(header), TRUE);
+        gtk_widget_add_events(header, GDK_BUTTON_PRESS_MASK);
+        GtkWidget *label = gtk_label_new(
+            columns[c].col == KP_COL_NUM ? columns[c].header : _(columns[c].header));
+        gtk_misc_set_alignment(GTK_MISC(label),
+                               columns[c].xalign > 0.5f ? 1.0f : 0.0f, 0.5f);
+        gtk_container_add(GTK_CONTAINER(header), label);
+        g_signal_connect(header, "button-press-event",
+                         G_CALLBACK(on_header_press), app);
+        g_signal_connect(header, "hierarchy-changed",
+                         G_CALLBACK(on_header_hierarchy), app);
+        gtk_tree_view_column_set_widget(col, header);
+        gtk_widget_show_all(header);
         gtk_tree_view_append_column(tv, col);
     }
     gtk_tree_view_set_fixed_height_mode(tv, TRUE);
@@ -1631,12 +1714,24 @@ static void ensure_view(kp_app *app, page_t *pg)
     g_signal_connect(view, "drag-begin", G_CALLBACK(on_drag_begin), pg);
     g_signal_connect(view, "drag-end", G_CALLBACK(on_drag_end), pg);
     g_signal_connect(view, "button-press-event", G_CALLBACK(on_press), pg);
+    g_signal_connect_after(view, "button-press-event", G_CALLBACK(on_press), pg);
     g_signal_connect(view, "button-release-event", G_CALLBACK(on_release), pg);
     g_signal_connect(view, "row-activated", G_CALLBACK(on_row_activated), pg);
 
     show_columns(app, pg);
     gtk_container_add(GTK_CONTAINER(pg->scroll), view);
     gtk_widget_show(view);
+    /* The header buttons around the labels eat the right click; they
+     * only exist once the view is shown. */
+    for (size_t c = 0; c < G_N_ELEMENTS(columns); c++) {
+        GtkTreeViewColumn *col = gtk_tree_view_get_column(tv, (int)c);
+        GtkWidget *button = gtk_tree_view_column_get_widget(col);
+        while (button && !GTK_IS_BUTTON(button))
+            button = gtk_widget_get_parent(button);
+        if (button)
+            g_signal_connect(button, "button-press-event",
+                             G_CALLBACK(on_header_press), app);
+    }
     /* The playing tab opens on the playing row. */
     long playing = kp_plmodel_playing(pg->model);
     if (playing >= 0) {

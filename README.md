@@ -189,7 +189,7 @@ subtitle tracks chosen, the delays and the aspect ratio (in
 Preferences → General extends this to music or turns it off.
 
 The columns (number, queue position, artist, album, length, path) are under View →
-Playlist columns. Tags are read in the background, in a separate process,
+Playlist columns, or right-click a column header and check them there. Tags are read in the background, in a separate process,
 and kept in the playlist.
 
 A playlist's type (right-click its tab → Properties, or F2) is "Mixed" or

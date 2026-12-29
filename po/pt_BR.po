@@ -326,6 +326,9 @@ msgid "cannot find the settings folder (is $HOME set?)"
 msgstr "não achei a pasta de configuração ($HOME está definido?)"
 
 #: ui/playlists.c:46
+msgid "Number"
+msgstr "Número"
+
 msgid "Queue"
 msgstr "Fila"
 

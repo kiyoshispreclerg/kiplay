@@ -192,7 +192,7 @@ legenda escolhidas, os atrasos e a proporção (em
 Preferências → Geral dá para estender a música ou desligar.
 
 As colunas (número, posição na fila, artista, álbum, duração, caminho) ficam em Exibir →
-Colunas da playlist. As tags são lidas em segundo plano, num processo à
+Colunas da playlist, ou clique com o botão direito num cabeçalho de coluna e marque ali. As tags são lidas em segundo plano, num processo à
 parte, e guardadas na playlist.
 
 O tipo de uma playlist (botão direito na aba → Propriedades, ou F2) é
