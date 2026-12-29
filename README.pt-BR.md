@@ -168,7 +168,9 @@ baixos ao vermelho dos altos, com a parte já ouvida acesa. Clique ou
 arraste para buscar. Também pode aparecer no tooltip das faixas, e
 num vídeo em playlist só-áudio é o som dele que aparece. Cada
 música é analisada uma vez, preguiçosamente em segundo plano, e fica
-em cache.
+em cache. Numa janela estreita, a barra de progresso ou de calor vai
+para uma linha própria abaixo dos botões, e a janela pode encolher
+até virar um playerzinho.
 
 **Vídeo 360°:** Vídeo → Vídeo 360° (tecla `3`) enrola um vídeo
 equiretangular em volta de você; Vídeo → cubemap 360° faz o mesmo com os

@@ -96,7 +96,7 @@ static gboolean on_scroll(GtkWidget *w, GdkEventScroll *ev, gpointer data)
 GtkWidget *kp_heatbar_new(kp_app *app)
 {
     heat.area = gtk_drawing_area_new();
-    gtk_widget_set_size_request(heat.area, -1, 30);
+    gtk_widget_set_size_request(heat.area, 0, 30);
     gtk_widget_add_events(heat.area, GDK_BUTTON_PRESS_MASK |
                                           GDK_BUTTON_RELEASE_MASK |
                                           GDK_POINTER_MOTION_MASK |

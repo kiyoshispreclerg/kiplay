@@ -206,6 +206,78 @@ static GtkWidget *action_button(kp_app *app, const char *stock, const char *tip,
     return b;
 }
 
+/* When the window is narrow enough that the seek bar (or the heat bar
+ * in its place) would be squeezed below about 100 px, it moves to a
+ * row of its own under the buttons, so the window can shrink to a
+ * small player: buttons, time and volume on one row, the seek or heat
+ * bar full width below it, the status line under that. */
+static GtkWidget *seek_row, *heat_widget, *bar_widget, *meters_widget;
+static bool seek_below;
+
+static void move_seek(kp_app *app, GtkWidget *bar, bool below)
+{
+    if (below == seek_below)
+        return;
+    seek_below = below;
+    GtkWidget *from = below ? bar : seek_row;
+    GtkWidget *to = below ? seek_row : bar;
+    GtkWidget *widgets[2] = {app->seek, heat_widget};
+    for (int i = 0; i < 2; i++) {
+        g_object_ref(widgets[i]);
+        gtk_container_remove(GTK_CONTAINER(from), widgets[i]);
+        gtk_box_pack_start(GTK_BOX(to), widgets[i], TRUE, TRUE, 6);
+        g_object_unref(widgets[i]);
+    }
+    if (!below) {
+        /* Back between the playlists button and the time label. */
+        gtk_box_reorder_child(GTK_BOX(bar), app->seek, 8);
+        gtk_box_reorder_child(GTK_BOX(bar), heat_widget, 9);
+    }
+    gtk_widget_set_visible(seek_row, below);
+    /* Room for the buttons, time and volume in a small window. */
+    gtk_widget_set_visible(meters_widget, !below);
+    gtk_widget_set_size_request(app->volume, below ? 60 : 90, -1);
+}
+
+static bool seek_wanted_below;
+static guint seek_move_idle;
+
+static gboolean move_seek_idle(gpointer data)
+{
+    seek_move_idle = 0;
+    move_seek(data, bar_widget, seek_wanted_below);
+    return FALSE;
+}
+
+static void on_rows_size(GtkWidget *rows, GtkAllocation *alloc, gpointer data)
+{
+    (void)rows;
+    kp_app *app = data;
+    /* The bar itself never shrinks below its fixed widgets' minimum,
+     * so the trigger is the window's width against that minimum: the
+     * seek bar goes below when what would be left for it in the bar
+     * is under about 100 px (120 to come back, so it does not flap).
+     * The minimum is measured the same in both layouts -- meters and
+     * the full volume counted even while hidden or shrunk -- or the
+     * move changes the threshold and the two layouts chase each
+     * other forever during a resize. The move itself is deferred to
+     * an idle: reparenting inside size-allocate fights the resize. */
+    int fixed = 0;
+    GList *children = gtk_container_get_children(GTK_CONTAINER(bar_widget));
+    for (GList *l = children; l; l = l->next) {
+        GtkWidget *w = l->data;
+        if (w == app->seek || w == heat_widget || w == app->pause_btn)
+            continue;
+        GtkRequisition req;
+        gtk_widget_size_request(w, &req);
+        fixed += (w == app->volume ? 90 : req.width) + 14;
+    }
+    g_list_free(children);
+    seek_wanted_below = alloc->width < fixed + (seek_below ? 120 : 100);
+    if (seek_wanted_below != seek_below && !seek_move_idle)
+        seek_move_idle = g_idle_add(move_seek_idle, app);
+}
+
 GtkWidget *kp_controls_new(kp_app *app)
 {
     GtkWidget *bar = gtk_hbox_new(FALSE, 2);
@@ -235,6 +307,8 @@ GtkWidget *kp_controls_new(kp_app *app)
     gtk_box_pack_start(GTK_BOX(bar), app->playlists_btn, FALSE, FALSE, 0);
 
     app->seek = gtk_hscale_new_with_range(0, 1, 1);
+    /* No minimum of its own: in a narrow window it moves below. */
+    gtk_widget_set_size_request(app->seek, 0, -1);
     gtk_scale_set_draw_value(GTK_SCALE(app->seek), FALSE);
     gtk_range_set_update_policy(GTK_RANGE(app->seek), GTK_UPDATE_DISCONTINUOUS);
     g_signal_connect(app->seek, "button-press-event", G_CALLBACK(on_seek_press), app);
@@ -242,7 +316,8 @@ GtkWidget *kp_controls_new(kp_app *app)
     g_signal_connect(app->seek, "scroll-event", G_CALLBACK(on_seek_scroll), app);
     g_signal_connect(app->seek, "value-changed", G_CALLBACK(on_seek_moved), app);
     gtk_box_pack_start(GTK_BOX(bar), app->seek, TRUE, TRUE, 6);
-    gtk_box_pack_start(GTK_BOX(bar), kp_heatbar_new(app), TRUE, TRUE, 6);
+    heat_widget = kp_heatbar_new(app);
+    gtk_box_pack_start(GTK_BOX(bar), heat_widget, TRUE, TRUE, 6);
 
     app->time_label = gtk_label_new("--:-- / --:--");
     gtk_box_pack_start(GTK_BOX(bar), app->time_label, FALSE, FALSE, 4);
@@ -267,7 +342,8 @@ GtkWidget *kp_controls_new(kp_app *app)
     gtk_label_set_width_chars(GTK_LABEL(app->volume_label), 4);
     gtk_misc_set_alignment(GTK_MISC(app->volume_label), 1, 0.5);
     gtk_box_pack_start(GTK_BOX(bar), app->volume_label, FALSE, FALSE, 2);
-    gtk_box_pack_start(GTK_BOX(bar), kp_meters_new(app), FALSE, FALSE, 4);
+    meters_widget = kp_meters_new(app);
+    gtk_box_pack_start(GTK_BOX(bar), meters_widget, FALSE, FALSE, 4);
     /* Set before the signal: starting up is not turning the volume. */
     gtk_range_set_value(GTK_RANGE(app->volume),
                         kp_prefs_get_int(app->prefs, "playback", "volume", 100, 0, 100));
@@ -275,10 +351,20 @@ GtkWidget *kp_controls_new(kp_app *app)
     g_signal_connect(app->volume, "value-changed", G_CALLBACK(on_volume), app);
     update_mute_icon(app);
 
+    seek_row = gtk_hbox_new(FALSE, 2);
+    gtk_container_set_border_width(GTK_CONTAINER(seek_row), 2);
+    gtk_widget_set_no_show_all(seek_row, TRUE);
+    bar_widget = bar;
+
+    GtkWidget *rows = gtk_vbox_new(FALSE, 0);
+    g_signal_connect(app->window, "size-allocate", G_CALLBACK(on_rows_size), app);
+    gtk_box_pack_start(GTK_BOX(rows), bar, FALSE, FALSE, 0);
+    gtk_box_pack_start(GTK_BOX(rows), seek_row, FALSE, FALSE, 0);
+
     /* In an event box: a right click on the bar opens the window's menu. */
     GtkWidget *box = gtk_event_box_new();
     gtk_event_box_set_visible_window(GTK_EVENT_BOX(box), FALSE);
-    gtk_container_add(GTK_CONTAINER(box), bar);
+    gtk_container_add(GTK_CONTAINER(box), rows);
     gtk_widget_show_all(box);
     gtk_widget_set_no_show_all(app->pause_btn, TRUE);
     gtk_widget_set_no_show_all(app->play_btn, TRUE);
