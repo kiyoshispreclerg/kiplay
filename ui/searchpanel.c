@@ -215,6 +215,8 @@ static gboolean on_tooltip(GtkWidget *view, gint x, gint y, gboolean keyboard,
                            GtkTooltip *tooltip, gpointer data)
 {
     panel *p = data;
+    if (!keyboard)
+        return FALSE; /* the mouse gets kp_row_popup_motion instead */
     GtkTreePath *path = NULL;
     if (keyboard) {
         gtk_tree_view_get_cursor(GTK_TREE_VIEW(view), &path, NULL);
@@ -232,6 +234,32 @@ static gboolean on_tooltip(GtkWidget *view, gint x, gint y, gboolean keyboard,
                                pl && kp_playlist_get_type(pl) ==
                                          KP_PLAYLIST_AUDIO,
                                tooltip);
+}
+
+static gboolean on_row_motion(GtkWidget *view, GdkEventMotion *ev,
+                              gpointer data)
+{
+    panel *p = data;
+    GtkTreePath *path = NULL;
+    gtk_tree_view_get_path_at_pos(GTK_TREE_VIEW(view), (int)ev->x, (int)ev->y,
+                                  &path, NULL, NULL, NULL);
+    kp_playlist *pl = NULL;
+    const kp_entry *e = path ? row_entry(p, path, &pl) : NULL;
+    if (path)
+        gtk_tree_path_free(path);
+    kp_row_popup_motion(p->app, view, ev, e,
+                        pl && kp_playlist_get_type(pl) == KP_PLAYLIST_AUDIO);
+    return FALSE;
+}
+
+static gboolean on_row_leave(GtkWidget *view, GdkEventCrossing *ev,
+                             gpointer data)
+{
+    (void)view;
+    (void)data;
+    if (ev->detail != GDK_NOTIFY_INFERIOR)
+        kp_row_popup_hide();
+    return FALSE;
 }
 
 /* Right click (or the Menu key): the row is selected in its playlist --
@@ -358,6 +386,12 @@ static void open_panel(kp_app *app)
     g_signal_connect(p->view, "row-activated", G_CALLBACK(on_activated), p);
     gtk_widget_set_has_tooltip(p->view, TRUE);
     g_signal_connect(p->view, "query-tooltip", G_CALLBACK(on_tooltip), p);
+    gtk_widget_add_events(p->view, GDK_POINTER_MOTION_MASK |
+                                       GDK_LEAVE_NOTIFY_MASK);
+    g_signal_connect(p->view, "motion-notify-event",
+                     G_CALLBACK(on_row_motion), p);
+    g_signal_connect(p->view, "leave-notify-event",
+                     G_CALLBACK(on_row_leave), p);
     g_signal_connect(p->view, "button-press-event", G_CALLBACK(on_press), p);
     g_signal_connect(p->view, "popup-menu", G_CALLBACK(on_popup_menu), p);
     filter(p);

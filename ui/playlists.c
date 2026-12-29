@@ -309,6 +309,7 @@ static void tip_line(GString *out, const char *text, bool bold, bool red)
  * reader answers. */
 /* The heat bar in the tooltip, when both options are on: the same
  * peaks service as the transport bar, asked lazily on hover. */
+static void popup_refresh(const char *location);
 static kp_peaks tip_peaks;
 static char *tip_peaks_for;
 static bool tip_peaks_ready;
@@ -322,8 +323,7 @@ static void on_tip_peaks(const char *location, const kp_peaks *peaks,
     tip_peaks_ready = peaks != NULL;
     if (peaks) {
         tip_peaks = *peaks;
-        if (tip_view)
-            gtk_widget_trigger_tooltip_query(tip_view);
+        popup_refresh(location);
     }
 }
 
@@ -344,11 +344,12 @@ static gboolean on_tip_heat_expose(GtkWidget *w, GdkEventExpose *ev,
     return TRUE;
 }
 
-bool kp_row_tooltip(kp_app *app, GtkWidget *view, const kp_entry *e,
-                    bool audio_only, GtkTooltip *tooltip)
+static GtkWidget *row_tip_content(kp_app *app, GtkWidget *view,
+                                  const kp_entry *e, bool audio_only,
+                                  GtkTooltip *tooltip)
 {
     if (!e || !is_local(e->location))
-        return false;
+        return NULL;
     tip_view = view;
     file_info_ask(app, &tip_file, e->location, true);
     GString *out = g_string_new("");
@@ -383,24 +384,144 @@ bool kp_row_tooltip(kp_app *app, GtkWidget *view, const kp_entry *e,
         tip_peaks_ready = false;
         kp_peaks_request(e->location, 600, on_tip_peaks, NULL);
     }
+    GtkWidget *box = gtk_vbox_new(FALSE, 4);
+    GtkWidget *label = gtk_label_new(NULL);
+    gtk_label_set_markup(GTK_LABEL(label), out->str);
+    gtk_misc_set_alignment(GTK_MISC(label), 0, 0.5);
+    gtk_box_pack_start(GTK_BOX(box), label, FALSE, FALSE, 0);
     if (heat && tip_peaks_ready && tip_peaks_for &&
         !strcmp(tip_peaks_for, e->location)) {
-        GtkWidget *box = gtk_vbox_new(FALSE, 4);
-        GtkWidget *label = gtk_label_new(NULL);
-        gtk_label_set_markup(GTK_LABEL(label), out->str);
-        gtk_misc_set_alignment(GTK_MISC(label), 0, 0.5);
-        gtk_box_pack_start(GTK_BOX(box), label, FALSE, FALSE, 0);
         GtkWidget *area = gtk_drawing_area_new();
         gtk_widget_set_size_request(area, 340, 36);
         g_signal_connect(area, "expose-event",
                          G_CALLBACK(on_tip_heat_expose), app);
         gtk_box_pack_start(GTK_BOX(box), area, FALSE, FALSE, 0);
-        gtk_widget_show_all(box);
-        gtk_tooltip_set_custom(tooltip, box);
-    } else
-        gtk_tooltip_set_markup(tooltip, out->str);
+    }
+    gtk_widget_show_all(box);
     g_string_free(out, TRUE);
-    return true;
+    if (tooltip)
+        gtk_tooltip_set_custom(tooltip, box);
+    return box;
+}
+
+bool kp_row_tooltip(kp_app *app, GtkWidget *view, const kp_entry *e,
+                    bool audio_only, GtkTooltip *tooltip)
+{
+    return row_tip_content(app, view, e, audio_only, tooltip) != NULL;
+}
+
+/* The mouse's row popup. GTK's own tooltip hides on every motion and
+ * comes back when the mouse stops, even on the same row; this one
+ * stays put while the mouse moves and is only decided once it stops:
+ * stopped on another row, it swaps to that row's; stopped on no row,
+ * it goes away. */
+static GtkWidget *popup_win;
+static char *popup_shown; /* location on screen, NULL: hidden */
+static kp_entry popup_entry; /* copy of the row under the cursor */
+static bool popup_audio_only, popup_have_entry;
+static kp_app *popup_app;
+static GtkWidget *popup_view;
+static int popup_root_x, popup_root_y;
+static guint popup_timer;
+
+static void popup_clear_entry(void)
+{
+    g_free((char *)popup_entry.location);
+    g_free((char *)popup_entry.title);
+    g_free((char *)popup_entry.artist);
+    g_free((char *)popup_entry.album);
+    memset(&popup_entry, 0, sizeof popup_entry);
+    popup_have_entry = false;
+}
+
+void kp_row_popup_hide(void)
+{
+    if (popup_timer) {
+        g_source_remove(popup_timer);
+        popup_timer = 0;
+    }
+    if (popup_win)
+        gtk_widget_hide(popup_win);
+    g_free(popup_shown);
+    popup_shown = NULL;
+}
+
+static void popup_show(void)
+{
+    if (!popup_have_entry)
+        return;
+    GtkWidget *content = row_tip_content(popup_app, popup_view, &popup_entry,
+                                         popup_audio_only, NULL);
+    if (!content) {
+        kp_row_popup_hide();
+        return;
+    }
+    if (!popup_win) {
+        popup_win = gtk_window_new(GTK_WINDOW_POPUP);
+        gtk_window_set_type_hint(GTK_WINDOW(popup_win),
+                                 GDK_WINDOW_TYPE_HINT_TOOLTIP);
+        gtk_container_set_border_width(GTK_CONTAINER(popup_win), 6);
+    }
+    GtkWidget *old = gtk_bin_get_child(GTK_BIN(popup_win));
+    if (old)
+        gtk_container_remove(GTK_CONTAINER(popup_win), old);
+    gtk_container_add(GTK_CONTAINER(popup_win), content);
+    GtkRequisition req;
+    gtk_widget_size_request(popup_win, &req);
+    GdkScreen *screen = gtk_widget_get_screen(popup_view);
+    int x = popup_root_x + 14, y = popup_root_y + 18;
+    if (x + req.width > gdk_screen_get_width(screen))
+        x = popup_root_x - req.width - 4;
+    if (y + req.height > gdk_screen_get_height(screen))
+        y = popup_root_y - req.height - 4;
+    gtk_window_move(GTK_WINDOW(popup_win), MAX(x, 0), MAX(y, 0));
+    gtk_widget_show(popup_win);
+    g_free(popup_shown);
+    popup_shown = g_strdup(popup_entry.location);
+}
+
+static gboolean popup_decide(gpointer data)
+{
+    (void)data;
+    popup_timer = 0;
+    if (!popup_have_entry)
+        kp_row_popup_hide();
+    else if (!popup_shown || strcmp(popup_shown, popup_entry.location))
+        popup_show();
+    /* Stopped on the same row: it simply stays. */
+    return FALSE;
+}
+
+void kp_row_popup_motion(kp_app *app, GtkWidget *view, GdkEventMotion *ev,
+                         const kp_entry *e, bool audio_only)
+{
+    popup_app = app;
+    popup_view = view;
+    popup_root_x = (int)ev->x_root;
+    popup_root_y = (int)ev->y_root;
+    popup_clear_entry();
+    if (e && is_local(e->location)) {
+        popup_entry.location = g_strdup(e->location);
+        popup_entry.title = g_strdup(e->title);
+        popup_entry.artist = g_strdup(e->artist);
+        popup_entry.album = g_strdup(e->album);
+        popup_entry.length_ms = e->length_ms;
+        popup_audio_only = audio_only;
+        popup_have_entry = true;
+    }
+    if (popup_timer)
+        g_source_remove(popup_timer);
+    /* Shown: decide soon after stopping. Hidden: the usual hover
+     * delay before anything appears. */
+    popup_timer = g_timeout_add(popup_shown ? 350 : 600, popup_decide, NULL);
+}
+
+/* Tags or peaks for the row on screen arrived: rebuild it in place. */
+static void popup_refresh(const char *location)
+{
+    if (popup_shown && location && !strcmp(popup_shown, location) &&
+        popup_have_entry && !strcmp(popup_entry.location, location))
+        popup_show();
 }
 
 static gboolean on_row_tooltip(GtkWidget *view, gint x, gint y, gboolean keyboard,
@@ -408,8 +529,8 @@ static gboolean on_row_tooltip(GtkWidget *view, gint x, gint y, gboolean keyboar
 {
     page_t *pg = data;
     kp_app *app = g_object_get_data(G_OBJECT(view), "kp-app");
-    if (pg->dragging)
-        return FALSE;
+    if (pg->dragging || !keyboard)
+        return FALSE; /* the mouse gets kp_row_popup_motion instead */
     GtkTreePath *path = NULL;
     if (keyboard) {
         gtk_tree_view_get_cursor(GTK_TREE_VIEW(view), &path, NULL);
@@ -541,8 +662,8 @@ static void on_tags(void *ud, int id, long index, const char *location, const kp
             tip_file.artist = g_strdup(tags->artist);
             g_free(tip_file.album);
             tip_file.album = g_strdup(tags->album);
-            if (id == -2 && tip_view)
-                gtk_widget_trigger_tooltip_query(tip_view);
+            if (id == -2)
+                popup_refresh(location);
         }
     }
     if (id < 0)
@@ -1379,6 +1500,39 @@ void kp_playlists_row_menu(kp_app *app, GdkEventButton *ev)
 }
 
 /* The Menu key on a playlist row. */
+static gboolean on_row_motion(GtkWidget *view, GdkEventMotion *ev,
+                              gpointer data)
+{
+    page_t *pg = data;
+    kp_app *app = g_object_get_data(G_OBJECT(view), "kp-app");
+    if (pg->dragging) {
+        kp_row_popup_hide();
+        return FALSE;
+    }
+    GtkTreePath *path = NULL;
+    gtk_tree_view_get_path_at_pos(GTK_TREE_VIEW(view), (int)ev->x, (int)ev->y,
+                                  &path, NULL, NULL, NULL);
+    const kp_entry *e = NULL;
+    if (path) {
+        long index = gtk_tree_path_get_indices(path)[0];
+        gtk_tree_path_free(path);
+        e = kp_playlist_get(list_of(pg), (size_t)index);
+    }
+    kp_row_popup_motion(app, view, ev, e,
+                        kp_playlist_get_type(list_of(pg)) == KP_PLAYLIST_AUDIO);
+    return FALSE;
+}
+
+static gboolean on_row_leave(GtkWidget *view, GdkEventCrossing *ev,
+                             gpointer data)
+{
+    (void)view;
+    (void)data;
+    if (ev->detail != GDK_NOTIFY_INFERIOR)
+        kp_row_popup_hide();
+    return FALSE;
+}
+
 static gboolean on_popup_menu(GtkWidget *view, gpointer data)
 {
     (void)view;
@@ -1432,6 +1586,7 @@ static gboolean on_header_press(GtkWidget *w, GdkEventButton *ev, gpointer data)
 static gboolean on_press(GtkWidget *w, GdkEventButton *ev, gpointer data)
 {
     page_t *pg = data;
+    kp_row_popup_hide();
     if (ev->type == GDK_BUTTON_PRESS && ev->button == 3) {
         int bx, by;
         gtk_tree_view_convert_widget_to_bin_window_coords(
@@ -1670,6 +1825,12 @@ static void ensure_view(kp_app *app, page_t *pg)
     g_signal_connect_swapped(sel, "changed", G_CALLBACK(kp_playlists_update_status), app);
     gtk_widget_set_has_tooltip(view, TRUE);
     g_signal_connect(view, "query-tooltip", G_CALLBACK(on_row_tooltip), pg);
+    gtk_widget_add_events(view, GDK_POINTER_MOTION_MASK |
+                                    GDK_LEAVE_NOTIFY_MASK);
+    g_signal_connect(view, "motion-notify-event", G_CALLBACK(on_row_motion),
+                     pg);
+    g_signal_connect(view, "leave-notify-event", G_CALLBACK(on_row_leave),
+                     pg);
     g_signal_connect(view, "popup-menu", G_CALLBACK(on_popup_menu), app);
 
     for (size_t c = 0; c < G_N_ELEMENTS(columns); c++) {
