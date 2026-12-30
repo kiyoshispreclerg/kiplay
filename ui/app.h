@@ -231,9 +231,9 @@ void kp_playlists_row_menu(kp_app *app, GdkEventButton *ev);
  * stream). */
 bool kp_row_tooltip(kp_app *app, GtkWidget *view, const kp_entry *e,
                     bool audio_only, GtkTooltip *tooltip);
-/* The row popup the mouse gets: it stays while the mouse moves and is
- * only decided when it stops -- another row swaps it, no row hides
- * it. The caller resolves the entry under the cursor (NULL: none). */
+/* The row popup the mouse gets: it stays while the mouse moves
+ * within the row it came from and hides as soon as the cursor leaves
+ * that row. The caller resolves the entry under the cursor. */
 void kp_row_popup_motion(kp_app *app, GtkWidget *view, GdkEventMotion *ev,
                          const kp_entry *e, bool audio_only);
 void kp_row_popup_hide(void);

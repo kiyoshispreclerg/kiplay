@@ -412,9 +412,8 @@ bool kp_row_tooltip(kp_app *app, GtkWidget *view, const kp_entry *e,
 
 /* The mouse's row popup. GTK's own tooltip hides on every motion and
  * comes back when the mouse stops, even on the same row; this one
- * stays put while the mouse moves and is only decided once it stops:
- * stopped on another row, it swaps to that row's; stopped on no row,
- * it goes away. */
+ * stays while the mouse moves within the row it came from and hides
+ * as soon as the cursor leaves that row. */
 static GtkWidget *popup_win;
 static char *popup_shown; /* location on screen, NULL: hidden */
 static kp_entry popup_entry; /* copy of the row under the cursor */
@@ -509,11 +508,16 @@ void kp_row_popup_motion(kp_app *app, GtkWidget *view, GdkEventMotion *ev,
         popup_audio_only = audio_only;
         popup_have_entry = true;
     }
+    /* Moving within the row it came from keeps it; leaving that row
+     * hides it at once, and the next row's waits for the hover delay
+     * again. */
+    if (popup_shown &&
+        (!popup_have_entry || strcmp(popup_shown, popup_entry.location)))
+        kp_row_popup_hide();
     if (popup_timer)
         g_source_remove(popup_timer);
-    /* Shown: decide soon after stopping. Hidden: the usual hover
-     * delay before anything appears. */
-    popup_timer = g_timeout_add(popup_shown ? 350 : 600, popup_decide, NULL);
+    if (!popup_shown)
+        popup_timer = g_timeout_add(600, popup_decide, NULL);
 }
 
 /* Tags or peaks for the row on screen arrived: rebuild it in place. */

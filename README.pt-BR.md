@@ -157,8 +157,8 @@ substituído. Vídeos, música de videogame e MIDI não podem ser separados.
 23.976 fps · AAC stereo · 48 kHz · 192 kbps`, `MIDI · 16 tracks`),
 ou a selecionada quando nada toca; passar o mouse numa linha da
 playlist mostra as tags, o nome do arquivo e o mesmo dela num popup que
-fica enquanto o mouse se move e só troca ou some quando ele pára, e
-arquivo que não existe avisa em vermelho. O número de faixas e o tempo total da playlist
+fica enquanto o mouse se move dentro daquela linha e some assim que
+sai dela, e arquivo que não existe avisa em vermelho. O número de faixas e o tempo total da playlist
 ficam à direita, seguidos da contagem e do total da seleção quando
 várias linhas estão selecionadas.
 
