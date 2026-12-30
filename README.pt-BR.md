@@ -7,21 +7,8 @@ playlists em abas do Audacious com a configuração do SMPlayer, toca vídeo
 por um programa externo (mpv ou MPlayer) e música num motor próprio e
 pequeno.
 
-- legendas do YouTube com estilo, posição e animação (srv3/json3);
-- chat de live gravado (`live_chat.json`), ao lado do vídeo ou atravessando
-  a tela (danmaku);
-- vídeos 360º do Youtube;
-- as legendas comuns (srt, ass, vtt...).
-
-<p align="center">
-  <img src="docs/img/Screenshot_20261230_083942.png" width="30%" alt="Legendas do YouTube com estilo, animadas sobre o vídeo">
-  <img src="docs/img/Screenshot_20261230_083726.png" width="30%" alt="Chat de live gravado ao lado do vídeo">
-  <img src="docs/img/Screenshot_20261230_082703.png" width="30%" alt="Vídeo 360º do Youtube">
-</p>
-<p align="center">
-  <img src="docs/img/Screenshot_20261230_084314.png" width="30%" alt="Playlists em abas">
-  <img src="docs/img/Screenshot_20261230_082803.png" width="30%" alt="Janela mínima">
-</p>
+<table align="center"><tr><td align="center" width="30%"><img src="docs/img/Screenshot_20261230_083942.png" width="100%" alt="Legendas do YouTube com estilo, animadas sobre o vídeo"><br><sub>Legendas do YouTube com estilo, animadas sobre o vídeo</sub></td><td align="center" width="30%"><img src="docs/img/Screenshot_20261230_083726.png" width="100%" alt="Chat de live gravado ao lado do vídeo"><br><sub>Chat de live gravado ao lado do vídeo</sub></td><td align="center" width="30%"><img src="docs/img/Screenshot_20261230_082703.png" width="100%" alt="Vídeo 360º do Youtube"><br><sub>Vídeo 360º do Youtube</sub></td></tr></table>
+<table align="center"><tr><td align="center" width="30%"><img src="docs/img/Screenshot_20261230_084314.png" width="100%" alt="Playlists em abas"><br><sub>Playlists em abas</sub></td><td align="center" width="30%"><img src="docs/img/Screenshot_20261230_082803.png" width="100%" alt="Janela mínima"><br><sub>Janela mínima</sub></td></tr></table>
 
 ## Instalar
 
