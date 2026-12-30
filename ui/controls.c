@@ -273,9 +273,20 @@ static void on_rows_size(GtkWidget *rows, GtkAllocation *alloc, gpointer data)
         fixed += (w == app->volume ? 90 : req.width) + 14;
     }
     g_list_free(children);
-    seek_wanted_below = alloc->width < fixed + (seek_below ? 120 : 100);
+    seek_wanted_below =
+        kp_prefs_get_bool(app->prefs, "layout", "seek_below", false) ||
+        alloc->width < fixed + (seek_below ? 120 : 100);
     if (seek_wanted_below != seek_below && !seek_move_idle)
         seek_move_idle = g_idle_add(move_seek_idle, app);
+}
+
+void kp_controls_layout(kp_app *app)
+{
+    if (!app->window || !bar_widget)
+        return;
+    GtkAllocation alloc;
+    gtk_widget_get_allocation(app->window, &alloc);
+    on_rows_size(app->window, &alloc, app);
 }
 
 GtkWidget *kp_controls_new(kp_app *app)

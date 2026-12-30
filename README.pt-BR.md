@@ -171,7 +171,10 @@ num vídeo em playlist só-áudio é o som dele que aparece. Cada
 música é analisada uma vez, preguiçosamente em segundo plano, e fica
 em cache. Numa janela estreita, a barra de progresso ou de calor vai
 para uma linha própria abaixo dos botões, e a janela pode encolher
-até virar um playerzinho.
+até virar um playerzinho; em Preferências → Interface dá para
+mantê-la abaixo em qualquer tamanho de janela. O título da janela
+mostra o título da faixa tocando, e a mesma aba pode somar artista e
+álbum, juntos com " - ".
 
 **Vídeo 360°:** Vídeo → Vídeo 360° (tecla `3`) enrola um vídeo
 equiretangular em volta de você; Vídeo → cubemap 360° faz o mesmo com os

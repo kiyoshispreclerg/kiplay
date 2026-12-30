@@ -112,21 +112,40 @@ static bool is_local(const char *location)
     return location[0] == '/' || g_str_has_prefix(location, "file://");
 }
 
-static void update_title(kp_app *app)
+void kp_player_update_title(kp_app *app)
 {
     const kp_entry *e = playing_entry(app);
     char *title;
     if (!app->playing.loaded && !e)
         title = g_strdup("Kiplay");
     else {
-        /* Local files: the playlist's "Artist - Title". Streams: what mpv
-         * says now (the song on a radio changes). */
+        /* What of the track the title shows is the user's choice:
+         * artist, title and album, any of them, joined with " - ".
+         * Streams: what mpv says now is the title (the song on a
+         * radio changes). */
         const char *name = e && e->title && is_local(e->location) ? e->title
                            : app->playing.title                   ? app->playing.title
                            : e                                    ? e->title
                                                                   : NULL;
         char *base = !name && e ? g_path_get_basename(e->location) : NULL;
-        title = g_strdup_printf("%s — Kiplay", name ? name : base);
+        const char *parts[3];
+        int n = 0;
+        if (kp_prefs_get_bool(app->prefs, "layout", "title_artist", false) &&
+            e && e->artist && *e->artist)
+            parts[n++] = e->artist;
+        if (kp_prefs_get_bool(app->prefs, "layout", "title_title", true))
+            parts[n++] = name ? name : base;
+        if (kp_prefs_get_bool(app->prefs, "layout", "title_album", false) &&
+            e && e->album && *e->album)
+            parts[n++] = e->album;
+        GString *joined = g_string_new("");
+        for (int i = 0; i < n; i++)
+            if (parts[i] && *parts[i])
+                g_string_append_printf(joined, "%s%s", joined->len ? " - " : "",
+                                       parts[i]);
+        title = joined->len ? g_strdup_printf("%s — Kiplay", joined->str)
+                            : g_strdup("Kiplay");
+        g_string_free(joined, TRUE);
         g_free(base);
     }
     gtk_window_set_title(GTK_WINDOW(app->window), title);
@@ -568,7 +587,7 @@ static void stopped(kp_app *app)
     kp_layout_update_video(app);
     kp_tracks_update(app, NULL, 0);
     update_buttons(app);
-    update_title(app);
+    kp_player_update_title(app);
     kp_controls_update(app);
     kp_playlists_update_status(app);
 }
@@ -787,7 +806,7 @@ static void play_entry(kp_app *app, int id, long index, bool remember_it, double
         status_message(app, msg);
         g_free(msg);
     }
-    update_title(app);
+    kp_player_update_title(app);
     kp_controls_update(app);
 }
 
@@ -1056,7 +1075,7 @@ void kp_player_set_stop_after(kp_app *app, bool on)
 
 void kp_player_info_changed(kp_app *app)
 {
-    update_title(app);
+    kp_player_update_title(app);
 }
 
 /* The file ran out (or wouldn't play): on to the next one. */
@@ -1145,7 +1164,7 @@ static void took_next(kp_app *app)
      * with nothing to choose. */
     load_file_settings(app, e->location);
     kp_tracks_file_changed(app);
-    update_title(app);
+    kp_player_update_title(app);
     kp_controls_update(app);
 }
 
@@ -1218,13 +1237,13 @@ static void on_event(void *ud, const kp_event *ev)
         /* The window shows mpv's idea (it follows stream titles too)... */
         g_free(p->title);
         p->title = g_strdup(ev->text);
-        update_title(app);
+        kp_player_update_title(app);
         break;
     case KP_EV_TAGS:
         /* ...the playlist keeps the tags, as "Artist - Title". */
         if (ev->text) {
             store_info(app, ev->text, -1);
-            update_title(app);
+            kp_player_update_title(app);
         }
         break;
     case KP_EV_ENDED:

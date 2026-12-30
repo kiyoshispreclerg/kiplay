@@ -169,7 +169,10 @@ bright. Click or drag to seek. It can also show in track tooltips,
 and for a video in an audio-only playlist it is the sound that shows.
 Each song is scanned once, lazily in the background, and cached.
 In a narrow window the seek or heat bar moves to a row of its own
-under the buttons, so the window can shrink to a small player.
+under the buttons, so the window can shrink to a small player;
+Preferences → Interface can keep it below at any window size. The
+window title shows the playing track's title, and the same tab can
+add its artist and album, joined with " - ".
 
 **360° video:** Video → 360° video (key `3`) wraps an equirectangular
 video around you; Video → 360° cubemap does the same for YouTube's mesh

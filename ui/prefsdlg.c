@@ -249,6 +249,15 @@ static void interface_tab(dialog *d, GtkWidget *nb)
 
     check(d, t, _("_Hide the VU meter and spectrum while a video plays"), "layout",
           "meters_autohide", true);
+    check(d, t, _("Seek/heat bar _below the controls always"), "layout",
+          "seek_below", false);
+    note(t, _("Without it, the bar only goes below in a narrow window."));
+    t = section(p, _("Window title"));
+    check(d, t, _("_Artist"), "layout", "title_artist", false);
+    check(d, t, _("_Title"), "layout", "title_title", true);
+    check(d, t, _("Al_bum"), "layout", "title_album", false);
+    note(t, _("What of the playing track the window title shows, joined "
+              "with \" - \"."));
     t = section(p, _("Playlist columns"));
     static const char *const labels[] = {N_("_Number"), N_("_Artist"), N_("Al_bum"),
                                          N_("_Length"), N_("_Path"), N_("_Queue")};
@@ -515,6 +524,8 @@ static void apply_layout(dialog *d)
         gtk_check_menu_item_set_active(
             GTK_CHECK_MENU_ITEM(app->column_items[i]),
             gtk_toggle_button_get_active(GTK_TOGGLE_BUTTON(d->columns[i])));
+    kp_controls_layout(app);
+    kp_player_update_title(app);
 }
 
 static void apply(dialog *d)

@@ -326,6 +326,18 @@ msgid "cannot find the settings folder (is $HOME set?)"
 msgstr "não achei a pasta de configuração ($HOME está definido?)"
 
 #: ui/playlists.c:46
+msgid "Seek/heat bar _below the controls always"
+msgstr "Barra de progresso/calor _abaixo dos controles sempre"
+
+msgid "Without it, the bar only goes below in a narrow window."
+msgstr "Sem isso, a barra só desce numa janela estreita."
+
+msgid "Window title"
+msgstr "Título da janela"
+
+msgid "What of the playing track the window title shows, joined with \" - \"."
+msgstr "O que da faixa tocando o título da janela mostra, junto com \" - \"."
+
 msgid "Number"
 msgstr "Número"
 

@@ -280,6 +280,9 @@ void kp_playlists_move_selected(kp_app *app, int delta);
 GtkWidget *kp_controls_new(kp_app *app);
 /* Time label and seek bar from app->playing. */
 void kp_controls_update(kp_app *app);
+/* Re-decides whether the seek/heat bar sits below the buttons (the
+ * narrow window, or always, when the preference says so). */
+void kp_controls_layout(kp_app *app);
 /* heatbar.c: the seek bar as the music itself (optional, audio only). */
 GtkWidget *kp_heatbar_new(kp_app *app);
 void kp_heatbar_update(kp_app *app);
@@ -357,6 +360,8 @@ void kp_player_message(kp_app *app, const char *text);
 /* The preferences changed: engines whose options changed start again
  * (the file playing goes on where it was). */
 void kp_player_prefs_changed(kp_app *app);
+/* The window title from the playing track and the title preferences. */
+void kp_player_update_title(kp_app *app);
 
 /* tracks.c: the Video, Audio and Subtitles menus. */
 void kp_tracks_menus(kp_app *app, GtkWidget *bar);
