@@ -483,6 +483,10 @@ static void popup_show(void)
     if (y + req.height > gdk_screen_get_height(screen))
         y = popup_root_y - req.height - 4;
     gtk_window_move(GTK_WINDOW(popup_win), MAX(x, 0), MAX(y, 0));
+    /* A popup window keeps the largest size it ever had; shrink it
+     * back to this row's content, or a track with fewer lines shows
+     * empty space under them. */
+    gtk_window_resize(GTK_WINDOW(popup_win), req.width, req.height);
     gtk_widget_show(popup_win);
     g_free(popup_shown);
     popup_shown = g_strdup(popup_entry.location);
