@@ -212,6 +212,7 @@ static GtkWidget *action_button(kp_app *app, const char *stock, const char *tip,
  * small player: buttons, time and volume on one row, the seek or heat
  * bar full width below it, the status line under that. */
 static GtkWidget *seek_row, *heat_widget, *bar_widget, *meters_widget;
+static GtkWidget *seek_spacer;
 static bool seek_below;
 
 static void move_seek(kp_app *app, GtkWidget *bar, bool below)
@@ -234,6 +235,9 @@ static void move_seek(kp_app *app, GtkWidget *bar, bool below)
         gtk_box_reorder_child(GTK_BOX(bar), heat_widget, 9);
     }
     gtk_widget_set_visible(seek_row, below);
+    /* A spacer takes the seek bar's place, so the time, volume and
+     * meters stay against the window's right edge. */
+    gtk_widget_set_visible(seek_spacer, below);
     /* Room for the buttons, time and volume in a small window. */
     gtk_widget_set_visible(meters_widget, !below);
     gtk_widget_set_size_request(app->volume, below ? 60 : 90, -1);
@@ -266,7 +270,8 @@ static void on_rows_size(GtkWidget *rows, GtkAllocation *alloc, gpointer data)
     GList *children = gtk_container_get_children(GTK_CONTAINER(bar_widget));
     for (GList *l = children; l; l = l->next) {
         GtkWidget *w = l->data;
-        if (w == app->seek || w == heat_widget || w == app->pause_btn)
+        if (w == app->seek || w == heat_widget || w == seek_spacer ||
+            w == app->pause_btn)
             continue;
         GtkRequisition req;
         gtk_widget_size_request(w, &req);
@@ -329,6 +334,9 @@ GtkWidget *kp_controls_new(kp_app *app)
     gtk_box_pack_start(GTK_BOX(bar), app->seek, TRUE, TRUE, 6);
     heat_widget = kp_heatbar_new(app);
     gtk_box_pack_start(GTK_BOX(bar), heat_widget, TRUE, TRUE, 6);
+    seek_spacer = gtk_label_new(NULL);
+    gtk_widget_set_no_show_all(seek_spacer, TRUE);
+    gtk_box_pack_start(GTK_BOX(bar), seek_spacer, TRUE, TRUE, 0);
 
     app->time_label = gtk_label_new("--:-- / --:--");
     gtk_box_pack_start(GTK_BOX(bar), app->time_label, FALSE, FALSE, 4);
