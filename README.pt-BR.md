@@ -7,20 +7,20 @@ playlists em abas do Audacious com a configuração do SMPlayer, toca vídeo
 por um programa externo (mpv ou MPlayer) e música num motor próprio e
 pequeno.
 
-O diferencial: mostrar o que o yt-dlp baixa junto do vídeo o mais perto
-possível do original:
-
 - legendas do YouTube com estilo, posição e animação (srv3/json3);
 - chat de live gravado (`live_chat.json`), ao lado do vídeo ou atravessando
   a tela (danmaku);
+- vídeos 360º do Youtube;
 - as legendas comuns (srt, ass, vtt...).
 
 <p align="center">
-  <img src="docs/img/bassline.png" width="49%" alt="Legendas do YouTube com estilo, animadas sobre o vídeo">
-  <img src="docs/img/akirose-chat.png" width="49%" alt="Chat de live gravado ao lado do vídeo">
+  <img src="docs/img/Screenshot_20261230_083942.png" width="30%" alt="Legendas do YouTube com estilo, animadas sobre o vídeo">
+  <img src="docs/img/Screenshot_20261230_083726.png" width="30%" alt="Chat de live gravado ao lado do vídeo">
+  <img src="docs/img/Screenshot_20261230_082703.png" width="30%" alt="Vídeo 360º do Youtube">
 </p>
 <p align="center">
-  <img src="docs/img/playlists.png" width="80%" alt="Playlists em abas">
+  <img src="docs/img/Screenshot_20261230_084314.png" width="30%" alt="Playlists em abas">
+  <img src="docs/img/Screenshot_20261230_082803.png" width="30%" alt="Janela mínima">
 </p>
 
 **Estado:** em desenvolvimento, fase 6: já é um player de uso diário
