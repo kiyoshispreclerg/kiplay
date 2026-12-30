@@ -288,11 +288,20 @@ static char *file_name_of(const char *location)
 
 static void tip_line(GString *out, const char *text, bool bold, bool red)
 {
-    if (!text || !*text)
+    if (!text)
         return;
+    /* No blank lines in the popup: a field that is only whitespace
+     * shows nothing, and padding around a field is trimmed, even if
+     * the popup ends up shorter for it. */
+    char *trimmed = g_strstrip(g_strdup(text));
+    if (!*trimmed) {
+        g_free(trimmed);
+        return;
+    }
     if (out->len)
         g_string_append_c(out, '\n');
-    char *escaped = g_markup_escape_text(text, -1);
+    char *escaped = g_markup_escape_text(trimmed, -1);
+    g_free(trimmed);
     if (bold)
         g_string_append_printf(out, "<b>%s</b>", escaped);
     else if (red)
